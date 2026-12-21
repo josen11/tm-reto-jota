@@ -73,37 +73,47 @@ requisitos del banco a un repo público: por eso conviene confirmar con `billy@t
 Sabemos: el README pide **un repo tuyo, público**, con los ficheros de la tabla. La pantalla final dice
 "sube el repo". **No sabemos** el canal para mandar la URL.
 
-**Decisión del candidato:** entregar un **zip** del proyecto (por formulario o correo), en la rama local
-`feat/jota-apply`, **sin push ni PR** a `Tailor-Mind/tm-dev-challenge` (es el `origin`; no se empuja nada ahí).
-El zip incluye a propósito `.agents/skills/tm-challenge/` y `jota-apply/` (contexto previo y hallazgos) para que se vea
-cómo se extendió el armazón con IA. Debe decirse en `SUPUESTOS.md` (ya está) y en el correo de envío.
+**Decisión del candidato (sigue el README al pie de la letra):** crear **un repo propio y nuevo en su cuenta de GitHub**,
+público, y mandar su URL por el canal que acepten (formulario o correo). **No** es un fork ni un PR a
+`Tailor-Mind/tm-dev-challenge`: un fork queda enlazado al original y un PR lo ven todos los candidatos.
+Incluye a propósito `.agents/skills/tm-challenge/` y `jota-apply/` (contexto previo y hallazgos) para que se vea
+cómo se extendió el armazón con IA. Está dicho en `SUPUESTOS.md`; repítelo en el mensaje de envío.
 
-Reglas del zip:
-
-- **Incluir `.git`.** Los commits con hora y `R-xx:` son la evidencia que el README dice mirar; sin `.git`
-  desaparece. Si prefieren no recibirlo, alternativa: `git bundle` o `git log` exportado en `commits.txt`.
-- **Excluir `.tm-run`** (clave del reto) y los `.love` generados.
-- Comprobar que el zip arranca: descomprimir en otra carpeta y correr `lovec.exe . --test` y `love .`.
+Pasos (los ejecuta la persona o el agente **solo con su confirmación**; publicar es una acción externa):
 
 ```powershell
-# desde la raíz del repo, con todo commiteado
-$dest = "$env:USERPROFILE\Desktop\tm-reto-jose.zip"
-$tmp = Join-Path $env:TEMP 'tm-reto-zip'; Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
-git clone . $tmp --branch feat/jota-apply --quiet            # copia limpia: sin .tm-run ni ficheros sin commitear
-Compress-Archive -Path "$tmp\*", "$tmp\.git", "$tmp\.agents", "$tmp\.gitignore" -DestinationPath $dest -Force
+# 1. El origin actual es el repo del reto: se renombra para no empujar ahí por error.
+git remote rename origin upstream
+git remote set-url --push upstream DISABLED                  # push al reto imposible
+
+# 2. Repo nuevo, PRIVADO mientras se trabaja (requiere gh autenticado: gh auth status)
+gh repo create <usuario>/tm-reto-jose --private --source . --remote origin --push   # empuja la rama actual
+
+# 3. Durante el reto: git push origin feat/jota-apply después de cada commit R-xx (copia de seguridad)
+
+# 4. Al entregar: hacerlo público y mandar la URL
+gh repo edit <usuario>/tm-reto-jose --visibility public --accept-visibility-change-consequences
 ```
 
-(`git clone` solo lleva lo commiteado, así que `.tm-run` queda fuera; `Compress-Archive` con `*` omite los ocultos,
-por eso se añaden `.git`, `.agents` y `.gitignore` explícitamente. Verifica el contenido con
-`Expand-Archive` en otra ruta.)
+Por qué privado hasta el final: el README pide público, pero `REQUISITOS-RECIBIDOS.md` contiene los requisitos que
+te tocaron (el `.gitignore` original decía que se habían colado 30 del banco a un repo público) y `chat.md` puede traer
+tu clave. Hacerlo público **al entregar**, con `chat.md` revisado, cumple lo pedido sin exponer el reto mientras
+otros candidatos pueden estar haciéndolo. Si prefieres público desde ya, es válido; dilo en `SUPUESTOS.md`.
 
-Antes de enviar, pregunta por correo a `billy@tailormind.io` si aceptan zip en lugar de repo público.
+Antes de publicar:
+
+- Revisa `chat.md` y busca la clave (`PXQ…`) y tu correo; táchalos con `[CLAVE-OCULTA]` y decláralo en `SUPUESTOS.md`.
+- `.tm-run` sigue ignorado, pero comprueba con `git ls-files | Select-String tm-run` que no está en el historial.
+- Clona la URL en otra carpeta y comprueba `lovec.exe . --test` y `love .`.
+
+Alternativa si rechazan la URL: zip desde un clon limpio **con `.git`** (los commits con hora son la evidencia) y sin `.tm-run`:
+`git clone . $env:TEMP\tm-zip --branch feat/jota-apply` y comprimir esa carpeta entera.
 
 Opciones consideradas:
 
-1. **Zip por formulario/correo** (elegida): evita un PR visible a otros candidatos y no obliga a publicar nada.
-2. **Repo propio público**: lo que pide el README literalmente; es la alternativa si rechazan el zip.
-3. **PR contra `Tailor-Mind/tm-dev-challenge`**: descartado, sería visible para todos y mezcla la entrega con el armazón.
+1. **Repo propio nuevo, público al entregar** (elegida): lo que pide el README, sin PR ni fork.
+2. **Zip por formulario/correo**: alternativa si no aceptan URL.
+3. **PR o fork del repo del reto**: descartado, visible para otros candidatos y mezcla la entrega con el armazón.
 
 Los commits llevan hora y son la evidencia: no reescribas historia (`rebase`, `push --force`) durante el reto.
 
@@ -127,7 +137,7 @@ Los commits llevan hora y son la evidencia: no reescribas historia (`rebase`, `p
 - [ ] `SUPUESTOS.md`: supuestos, lo que quedó fuera con motivo, lo no verificado de la IA
 - [ ] `chat.md`, `PLAN-SELLADO.md`, `REQUISITOS-RECIBIDOS.md` commiteados (ya no están en `.gitignore`)
 - [ ] Sin la clave ni datos personales en el repo
-- [ ] Zip generado desde un clon limpio (con `.git`, sin `.tm-run`), probado en otra carpeta y enviado por el canal acordado
+- [ ] Repo propio nuevo, `chat.md` sin clave, hecho público y su URL enviada por el canal acordado; clon limpio probado
 - [ ] Fecha límite del correo (21 de diciembre, 23:59 hora de Lima) respetada
 
 Si el canal de envío de la URL no está claro, **pregunta a `billy@tailormind.io`**

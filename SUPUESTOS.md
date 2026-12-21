@@ -20,11 +20,11 @@ Formato libre; el contenido importa más que la forma.
   sigue ignorado porque guarda la clave del reto.
 - **Skill de trabajo:** preparé `.agents/skills/tm-challenge/` (generado con IA y
   revisado por mí) antes de la partida. No contiene requisitos ni la clave.
-- **Entrega:** como el enunciado no dice cómo entregar, envío un **zip** del proyecto
-  (rama `feat/jota-apply`, con `.git` y sin `.tm-run`) en lugar de abrir un PR contra el repo del
-  reto, que sería visible para otros candidatos. Incluyo a propósito `.agents/` y `jota-apply/`
-  (mi contexto técnico previo y los hallazgos) para que se vea cómo extendí el armazón con IA
-  y que lo hice como prueba de cómo la uso en mi desarrollo. No son parte del juego.
+- **Entrega:** el README pide un repo público propio y no dice cómo mandarlo. Creo un repo nuevo en mi cuenta
+  (no un fork ni un PR al repo del reto, que verían otros candidatos), lo mantengo privado mientras trabajo y
+  lo hago público al entregar, tras revisar `chat.md` por secretos. Mando la URL por formulario o correo.
+  Incluyo a propósito `.agents/` y `jota-apply/` (mi contexto técnico previo y los hallazgos) para que se vea
+  cómo extendí el armazón con IA, como prueba de cómo la uso en mi desarrollo. No son parte del juego.
 
 ## Lo que dejé fuera, y por qué
 
