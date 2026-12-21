@@ -76,23 +76,21 @@ Sabemos: el README pide **un repo tuyo, público**, con los ficheros de la tabla
 **Decisión del candidato (sigue el README al pie de la letra):** crear **un repo propio y nuevo en su cuenta de GitHub**,
 público, y mandar su URL por el canal que acepten (formulario o correo). **No** es un fork ni un PR a
 `Tailor-Mind/tm-dev-challenge`: un fork queda enlazado al original y un PR lo ven todos los candidatos.
-Incluye a propósito `.agents/skills/tm-challenge/` y `jota-apply/` (contexto previo y hallazgos) para que se vea
+Incluye a propósito `.agents/skills/tm-challenge/` y `application-jota/` (contexto previo y hallazgos) para que se vea
 cómo se extendió el armazón con IA. Está dicho en `SUPUESTOS.md`; repítelo en el mensaje de envío.
 
-Pasos (los ejecuta la persona o el agente **solo con su confirmación**; publicar es una acción externa):
+**Estado actual (hecho):** repo privado `https://github.com/josen11/tm-reto-jota`, ya es el `origin`; el remoto del reto
+(`Tailor-Mind/tm-dev-challenge`) se quitó de la configuración local y no se empuja nada ahí. Rama de trabajo:
+`feat/application-jota`.
+
+Pasos que quedan (solo con confirmación de la persona; publicar es una acción externa):
 
 ```powershell
-# 1. El origin actual es el repo del reto: se renombra para no empujar ahí por error.
-git remote rename origin upstream
-git remote set-url --push upstream DISABLED                  # push al reto imposible
+# Durante el reto, tras cada commit R-xx que haga la persona (copia de seguridad):
+git push origin feat/application-jota
 
-# 2. Repo nuevo, PRIVADO mientras se trabaja (requiere gh autenticado: gh auth status)
-gh repo create <usuario>/tm-reto-jose --private --source . --remote origin --push   # empuja la rama actual
-
-# 3. Durante el reto: git push origin feat/jota-apply después de cada commit R-xx (copia de seguridad)
-
-# 4. Al entregar: hacerlo público y mandar la URL
-gh repo edit <usuario>/tm-reto-jose --visibility public --accept-visibility-change-consequences
+# Al entregar: hacerlo público y mandar la URL
+gh repo edit josen11/tm-reto-jota --visibility public --accept-visibility-change-consequences
 ```
 
 Por qué privado hasta el final: el README pide público, pero `REQUISITOS-RECIBIDOS.md` contiene los requisitos que
@@ -107,7 +105,7 @@ Antes de publicar:
 - Clona la URL en otra carpeta y comprueba `lovec.exe . --test` y `love .`.
 
 Alternativa si rechazan la URL: zip desde un clon limpio **con `.git`** (los commits con hora son la evidencia) y sin `.tm-run`:
-`git clone . $env:TEMP\tm-zip --branch feat/jota-apply` y comprimir esa carpeta entera.
+`git clone . $env:TEMP\tm-zip --branch feat/application-jota` y comprimir esa carpeta entera.
 
 Opciones consideradas:
 

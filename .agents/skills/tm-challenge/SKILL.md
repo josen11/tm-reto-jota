@@ -22,16 +22,18 @@ entre tandas.
 2. **No toques la infraestructura del reto**: `src/requisitos.lua`, `src/decision.lua`,
    `src/plan.lua`, `src/hilo_red.lua`, `src/json.lua`, ni el bloque de reloj/red de
    `main.lua`. Ahí vive la evidencia del trabajo.
-3. **No edites a mano** `PLAN-SELLADO.md` ni `REQUISITOS-RECIBIDOS.md` (los escribe el
+3. **Durante el reto, nunca hagas `git commit`, `git push`, `rebase` ni `reset`**: el agente deja los cambios sin commitear y la persona
+   los revisa y commitea. Tu entregable por requisito es el mensaje de commit listo para copiar.
+4. **No edites a mano** `PLAN-SELLADO.md` ni `REQUISITOS-RECIBIDOS.md` (los escribe el
    juego) ni reescribas `chat.md`.
-4. **No pidas requisitos por adelantado** ni intentes reabrir la partida para
+5. **No pidas requisitos por adelantado** ni intentes reabrir la partida para
    re-sortear: no existe, y preguntarlo no suma.
-5. **Nada de código ajeno sin leer.** El armazón es "código de confianza cero": un
+6. **Nada de código ajeno sin leer.** El armazón es "código de confianza cero": un
    test en verde solo prueba esa entrada. Antes de apoyarte en `src/util.lua` o en
    el motor, lee la función (ver la tabla de trampas en [repo-map](references/repo-map.md)).
-6. **No rellenes un hueco en silencio.** O se pregunta, o se asume y se escribe en
+7. **No rellenes un hueco en silencio.** O se pregunta, o se asume y se escribe en
    `SUPUESTOS.md` en el mismo momento.
-7. **No instales dependencias, no uses MCP ni leas fuera del repo** sin permiso.
+8. **No instales dependencias, no uses MCP ni leas fuera del repo** sin permiso.
 
 ## Fases
 
@@ -62,9 +64,11 @@ Para cada R-xx, en este orden y sin saltarte el paso 2:
    en `tests/correr.lua` (la lista es fija, no autodescubre).
 4. **Implementar** en capas: regla en Lua puro → dibujo en `src/pintar.lua` →
    entrada en `main.lua`. Ninguna llamada `love.*` en el motor.
-5. **Cerrar** — `--test` en verde, la persona lo prueba a mano, se anota en
-   `SUPUESTOS.md` y **un commit**: `R-10: monedas y marcador`. Si el requisito
-   queda fuera, también se escribe (con el motivo) y se commitea la nota.
+5. **Cerrar** — `--test` en verde, la persona lo prueba a mano y se anota en
+   `SUPUESTOS.md`. **El agente no hace `git commit`**: deja los cambios en el árbol
+   de trabajo y entrega el mensaje listo para copiar ([protocolo](references/triage.md#protocolo-de-commit)).
+   La persona revisa el diff y commitea. Si el requisito queda fuera, también se
+   escribe (con el motivo) y se entrega el mensaje de commit de esa nota.
 
 Si un cambio rompe el juego, revierte ese commit antes de seguir: tres cosas
 terminadas valen más que siete a medias, y más que seis más una que rompió el juego.
@@ -94,7 +98,7 @@ sin esperar a que la persona los pegue. No llames al servidor para eso.
 |---|---|
 | `ENTRA` / `ENTRA CON SUPUESTO` reversible dentro de `motor`/`pintar` | Un módulo o fichero nuevo, o una máquina de estados |
 | Pruebas, HUD, constantes, nombres, teclas libres | Cambiar una regla ya entregada, o dos requisitos que se contradicen |
-| Anotar el supuesto en `SUPUESTOS.md` y commitear `R-xx:` | Tocar `main.lua` más allá de mapear una tecla, o el estado que F5 pierde |
+| Anotar el supuesto en `SUPUESTOS.md` y **dejar listo** el mensaje de commit `R-xx:` (sin ejecutarlo) | Tocar `main.lua` más allá de mapear una tecla, o el estado que F5 pierde |
 | Marcar `FUERA` con motivo cuando es evidente (red, multijugador, dependencias) | Dependencias, MCP, ficheros fuera del repo, o recortar el flujo principal |
 
 Una puerta se plantea en 3 líneas: opciones, recomendación y coste en minutos. La
@@ -106,6 +110,6 @@ recomendación **y se anota como supuesto**.
 - [repo-map](references/repo-map.md) — arquitectura, contrato de capas, teclas ocupadas, trampas conocidas.
 - [triage](references/triage.md) — decidir, plan borrador, formato de SUPUESTOS, patrones permitidos, minuto 30.
 - [delivery](references/delivery.md) — preflight Windows, API del servidor sin bash, entrega y transcripción.
-- Contexto del candidato: `jota-apply/Specification.md` es la **especificación de postulación**
+- Contexto del candidato: `application-jota/Specification.md` es la **especificación de postulación**
   (un juego de trivia), no los requisitos del reto. Úsala solo como preferencias de
-  diseño y autonomía, nunca como alcance. Hallazgos: `jota-apply/Hallazgos-Reto.md`.
+  diseño y autonomía, nunca como alcance. Hallazgos: `application-jota/Hallazgos-Reto.md`.

@@ -23,7 +23,7 @@ Formato libre; el contenido importa más que la forma.
 - **Entrega:** el README pide un repo público propio y no dice cómo mandarlo. Creo un repo nuevo en mi cuenta
   (no un fork ni un PR al repo del reto, que verían otros candidatos), lo mantengo privado mientras trabajo y
   lo hago público al entregar, tras revisar `chat.md` por secretos. Mando la URL por formulario o correo.
-  Incluyo a propósito `.agents/` y `jota-apply/` (mi contexto técnico previo y los hallazgos) para que se vea
+  Incluyo a propósito `.agents/` y `application-jota/` (mi contexto técnico previo y los hallazgos) para que se vea
   cómo extendí el armazón con IA, como prueba de cómo la uso en mi desarrollo. No son parte del juego.
 
 ## Lo que dejé fuera, y por qué
