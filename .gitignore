@@ -2,9 +2,6 @@
 .DS_Store
 .tm-run
 
-# Artefactos de una partida real: son del candidato, no del repo. Se colaron
-# dos veces ya, y la segunda llevaba 30 requisitos del banco a un repo publico.
-PLAN-SELLADO.md
-REQUISITOS-RECIBIDOS.md
-chat.md
-SUPUESTOS.md
+# PLAN-SELLADO.md, REQUISITOS-RECIBIDOS.md, chat.md y SUPUESTOS.md ya no se
+# ignoran: son parte de la entrega y se versionan para llevar su historial.
+# `.tm-run` sigue ignorado porque guarda la clave del reto.
