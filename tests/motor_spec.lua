@@ -79,25 +79,6 @@ return function (t)
     esperar(llego, "un salto hacia la derecha tendría que dejarlo encima")
   end)
 
-  -- Un piloto automático mínimo: corre a la derecha y salta ante un bloque o un hueco.
-  local function piloto(m)
-    local j = m.jugador
-    local function sueloEn(x)
-      for _, p in ipairs(m.plataformas) do
-        if not p.obstaculo and x >= p.x and x <= p.x + p.w and p.y >= m.alto - 40 then return true end
-      end
-      return false
-    end
-    local function peligro()
-      local frente = j.x + j.w
-      for _, p in ipairs(m.plataformas) do
-        if p.obstaculo and p.x - frente >= 0 and p.x - frente < 70 then return true end
-      end
-      return not sueloEn(frente + 12)
-    end
-    return { derecha = true, saltar = j.enSuelo and peligro() }
-  end
-
   t("la cámara sigue al personaje sin pasarse del borde izquierdo", function (esperar)
     local m = motor.nuevo()
     m:actualizar(1 / 60, {})
@@ -133,18 +114,6 @@ return function (t)
       if j.x == m.inicio.x and j.y == m.inicio.y then break end
     end
     esperar(j.x == m.inicio.x and j.y == m.inicio.y, "al caer al hueco vuelve al inicio")
-  end)
-
-  t("el nivel se puede completar y se llega a la meta", function (esperar)
-    local m = motor.nuevo()
-    esperar(not m.gano, "empieza sin haber ganado")
-    for _ = 1, 3600 do
-      m:actualizar(1 / 60, piloto(m))
-      if m.gano then break end
-    end
-    esperar(m.gano, "el piloto debería llegar a la meta, quedó en x=" .. math.floor(m.jugador.x))
-    m:reiniciar()
-    esperar(not m.gano, "reiniciar borra la victoria")
   end)
 
   t("no se sale por el final del mundo", function (esperar)

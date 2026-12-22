@@ -12,46 +12,52 @@
 local motor = {}
 motor.__index = motor
 
+local niveles = require("src.niveles")
+
 local GRAVEDAD = 1800      -- px/s²
 local VELOCIDAD = 260      -- px/s en horizontal
 local IMPULSO = 620        -- px/s al saltar
+local VIDAS = 3
+local ALTO_REF = 540       -- el alto para el que están escritos los niveles
 
---- Un mundo nuevo: suelo con huecos, plataformas, bloques y una meta al final.
+--- Un mundo nuevo, con el nivel `nivel` (el 1 por defecto) leído de `src/niveles/`.
 --- `ancho` y `alto` son los de la vista; el mundo es más largo (`anchoMundo`).
-function motor.nuevo(ancho, alto)
+function motor.nuevo(ancho, alto, nivel)
   local m = setmetatable({}, motor)
   m.ancho, m.alto = ancho or 960, alto or 540
-  m.anchoMundo = 3300
   m.jugador = { x = 80, y = 100, vx = 0, vy = 0, w = 28, h = 36, enSuelo = false }
-
-  local suelo = m.alto - 40
-  local function bloque(x, w, h)
-    return { x = x, y = suelo - h, w = w, h = h, obstaculo = true }
-  end
-
-  m.plataformas = {
-    { x = 0, y = suelo, w = 1000, h = 40 },   -- el suelo, tramo 1
-    -- Cada escalón sube 90 px: el salto llega a unos 107 (IMPULSO² / 2·GRAVEDAD),
-    -- así que con más de eso la plataforma se ve pero no se alcanza.
-    { x = 220, y = m.alto - 130, w = 180, h = 18 },
-    { x = 480, y = m.alto - 220, w = 200, h = 18 },
-    bloque(760, 40, 50),
-    -- Hueco de 140 px (1000–1140): el salto cubre unos 179.
-    { x = 1140, y = suelo, w = 960, h = 40 }, -- tramo 2
-    bloque(1400, 40, 60),
-    bloque(1650, 40, 80),
-    { x = 1800, y = m.alto - 130, w = 160, h = 18 },
-    -- Segundo hueco (2100–2240).
-    { x = 2240, y = suelo, w = 1060, h = 40 }, -- tramo 3
-    bloque(2500, 40, 50),
-    bloque(2760, 40, 80),
-  }
-  -- Todos los obstáculos miden como máximo 80 px: el salto sube ~107.
-  m.meta = { x = 3100, y = suelo - 90, w = 24, h = 90 }
-  m.gano = false
-  m.camaraX = 0
-  m.inicio = { x = m.jugador.x, y = m.jugador.y }
+  -- Los pinchos hacen daño; los tests lo apagan para comprobar solo el recorrido.
+  m.peligrosActivos = true
+  m:cargarNivel(nivel or 1)
   return m
+end
+
+--- Copia el nivel `n` de los datos al mundo y deja la partida en su inicio.
+function motor:cargarNivel(n)
+  local d = assert(niveles[n], "no existe el nivel " .. tostring(n))
+  local dy = self.alto - ALTO_REF
+  self.nivel, self.nombre, self.tema = n, d.nombre, d.tema
+  self.anchoMundo = d.anchoMundo
+
+  self.plataformas = {}
+  for _, p in ipairs(d.plataformas) do
+    self.plataformas[#self.plataformas + 1] =
+      { x = p.x, y = p.y + dy, w = p.w, h = p.h, obstaculo = p.obstaculo }
+  end
+  -- Los peligros guardan su `y0` de reposo; `y` se recalcula cada paso.
+  self.peligros = {}
+  for _, p in ipairs(d.peligros or {}) do
+    self.peligros[#self.peligros + 1] =
+      { x = p.x, y0 = p.y + dy, y = p.y + dy, w = p.w, h = p.h, mueve = p.mueve }
+  end
+  self.meta = { x = d.meta.x, y = d.meta.y + dy, w = d.meta.w, h = d.meta.h }
+  self.vientoCfg, self.viento = d.viento, 0
+  self.inicio = { x = d.inicio.x, y = d.inicio.y + dy }
+
+  self.t = 0
+  self.vidas = VIDAS
+  self.gano, self.perdio = false, false
+  self:recolocar()
 end
 
 local function solapan(a, b)
@@ -64,17 +70,55 @@ local function seguir(self)
   self.camaraX = math.max(0, self.jugador.x - self.ancho * 0.35)
 end
 
+--- Cuánto se ha desplazado un peligro respecto a su reposo: 0 y `amp`, en ciclos.
+local function desplazamiento(mueve, t)
+  if not mueve then return 0 end
+  local ciclo = t / mueve.periodo + (mueve.fase or 0)
+  return mueve.amp * (1 - math.cos(2 * math.pi * ciclo)) / 2
+end
+
+--- El viento de este instante: `fuerza` hacia un lado y luego hacia el otro.
+local function vientoEn(cfg, t)
+  if not cfg then return 0 end
+  return math.sin(2 * math.pi * t / cfg.periodo) >= 0 and cfg.fuerza or -cfg.fuerza
+end
+
+--- Lo que de verdad hiere: un poco menos que el dibujo, para no castigar por rozar.
+local function golpea(j, h)
+  return solapan(j, { x = h.x + 4, y = h.y + 6, w = h.w - 8, h = h.h - 12 })
+end
+
+function motor:recolocar()
+  local j = self.jugador
+  j.x, j.y, j.vx, j.vy, j.enSuelo = self.inicio.x, self.inicio.y, 0, 0, false
+  seguir(self)
+end
+
+--- Quita una vida y devuelve al personaje al inicio; sin vidas, el nivel se para.
+function motor:perderVida()
+  self.vidas = self.vidas - 1
+  if self.vidas <= 0 then self.perdio = true end
+  self:recolocar()
+end
+
 --- Un paso de simulación. `entrada` es { izquierda, derecha, saltar }.
 function motor:actualizar(dt, entrada)
   local j = self.jugador
   entrada = entrada or {}
 
-  -- Con la meta alcanzada el nivel queda parado hasta reiniciar con R.
-  if self.gano then return self end
+  -- Con la meta alcanzada o sin vidas el nivel queda parado hasta pulsar R.
+  if self.gano or self.perdio then return self end
+
+  self.t = self.t + dt
+  self.viento = vientoEn(self.vientoCfg, self.t)
+  for _, h in ipairs(self.peligros) do
+    h.y = h.y0 + desplazamiento(h.mueve, self.t)
+  end
 
   j.vx = 0
   if entrada.izquierda then j.vx = -VELOCIDAD end
   if entrada.derecha then j.vx = VELOCIDAD end
+  j.vx = j.vx + self.viento
   if entrada.saltar and j.enSuelo then
     j.vy = -IMPULSO
     j.enSuelo = false
@@ -110,8 +154,13 @@ function motor:actualizar(dt, entrada)
   if j.x < 0 then j.x = 0 end
   if j.x + j.w > self.anchoMundo then j.x = self.anchoMundo - j.w end
 
-  -- Si se cae del mundo, vuelve a empezar.
-  if j.y > self.alto + 200 then self:reiniciar() end
+  -- Caerse por un hueco o tocar un pincho cuesta una vida.
+  if j.y > self.alto + 200 then self:perderVida(); return self end
+  if self.peligrosActivos then
+    for _, h in ipairs(self.peligros) do
+      if golpea(j, h) then self:perderVida(); return self end
+    end
+  end
 
   if solapan(j, self.meta) then self.gano = true end
   seguir(self)
@@ -119,11 +168,12 @@ function motor:actualizar(dt, entrada)
   return self
 end
 
+--- R: reinicia el nivel con las tres vidas. Tras ganar, pasa al siguiente (y
+--- tras el último vuelve al primero).
 function motor:reiniciar()
-  local j = self.jugador
-  j.x, j.y, j.vx, j.vy, j.enSuelo = self.inicio.x, self.inicio.y, 0, 0, false
-  self.gano = false
-  seguir(self)
+  local n = self.nivel
+  if self.gano then n = n % #niveles + 1 end
+  self:cargarNivel(n)
 end
 
 return motor

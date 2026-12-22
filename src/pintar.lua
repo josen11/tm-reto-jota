@@ -2,41 +2,164 @@
 -- fichero, deja de poder probarse sin abrir una ventana.
 local pintar = {}
 
+local TEMA_BASE = {
+  cielo = { { 0.07, 0.08, 0.11 }, { 0.12, 0.14, 0.2 } },
+  sol = { 0.9, 0.9, 0.9 }, colinas = { 0.15, 0.17, 0.22 }, suelo = { 0.18, 0.21, 0.27 },
+}
+
+local function color(c, a) love.graphics.setColor(c[1], c[2], c[3], a or 1) end
+
+--- El fondo: cielo en degradado, sol o luna, estrellas, nubes y colinas que se
+--- desplazan más despacio que el mundo (parallax). Todo dibujado, sin imágenes.
+local function fondo(m)
+  local tema = m.tema or TEMA_BASE
+  local W, H, cam = m.ancho, m.alto, m.camaraX or 0
+
+  local franjas = 32
+  for i = 0, franjas - 1 do
+    local k = i / (franjas - 1)
+    local a, b = tema.cielo[1], tema.cielo[2]
+    love.graphics.setColor(a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k)
+    love.graphics.rectangle("fill", 0, H / franjas * i, W, H / franjas + 1)
+  end
+
+  if tema.estrellas then
+    love.graphics.setColor(1, 1, 1, 0.85)
+    for i = 1, 40 do
+      love.graphics.circle("fill", (i * 97) % W, (i * 53) % (H * 0.6), i % 3 == 0 and 1.8 or 1)
+    end
+  end
+
+  color(tema.sol)
+  love.graphics.circle("fill", W * 0.78, 90, 34)
+  color(tema.sol, 0.25)
+  love.graphics.circle("fill", W * 0.78, 90, 52)
+
+  if tema.nubes then
+    love.graphics.setColor(1, 1, 1, tema.estrellas and 0.12 or 0.85)
+    for i = 1, 7 do
+      local cx = (i * 310 - cam * 0.25) % (W + 300) - 150
+      local cy = 50 + (i * 37) % 120
+      love.graphics.ellipse("fill", cx, cy, 60, 20)
+      love.graphics.ellipse("fill", cx + 34, cy - 12, 40, 18)
+      love.graphics.ellipse("fill", cx - 36, cy - 6, 34, 15)
+    end
+  end
+
+  color(tema.colinas)
+  for i = 1, 6 do
+    local cx = (i * 420 - cam * 0.5) % (W + 500) - 250
+    love.graphics.ellipse("fill", cx, H - 40, 260, 110 + (i * 23) % 60)
+  end
+end
+
+--- Una estrella de cinco puntas hecha de triángulos (el relleno de LÖVE solo
+--- admite polígonos convexos).
+local function estrella(cx, cy, R, r)
+  local pts = {}
+  for i = 0, 9 do
+    local rad = (i % 2 == 0) and R or r
+    local a = i * math.pi / 5 - math.pi / 2
+    pts[#pts + 1] = { cx + rad * math.cos(a), cy + rad * math.sin(a) }
+  end
+  for i = 1, 10 do
+    local a, b = pts[i], pts[i % 10 + 1]
+    love.graphics.polygon("fill", cx, cy, a[1], a[2], b[1], b[2])
+  end
+end
+
+local function meta(m)
+  local t = love.timer.getTime()
+  local cx = m.meta.x + m.meta.w / 2
+  local cy = m.meta.y + m.meta.h / 2 + math.sin(t * 3) * 5
+  local R = 30 + math.sin(t * 5) * 2
+  love.graphics.setColor(1, 0.9, 0.3, 0.25)
+  love.graphics.circle("fill", cx, cy, R + 14)
+  love.graphics.setColor(1, 0.8, 0.15)
+  estrella(cx, cy, R, R * 0.45)
+  love.graphics.setColor(1, 0.95, 0.6)
+  estrella(cx, cy, R * 0.55, R * 0.25)
+end
+
+local function corazon(x, y, lleno)
+  if lleno then love.graphics.setColor(0.95, 0.25, 0.35) else love.graphics.setColor(0.2, 0.2, 0.25, 0.7) end
+  love.graphics.circle("fill", x - 5, y, 6)
+  love.graphics.circle("fill", x + 5, y, 6)
+  love.graphics.polygon("fill", x - 10.5, y + 2, x + 10.5, y + 2, x, y + 15)
+end
+
+--- Un pincho: cuerpo y tres puntas en el extremo que hiere (abajo si baja, arriba si sube).
+local function pincho(h)
+  local abajo = h.mueve ~= nil and h.mueve.amp > 0
+  love.graphics.setColor(0.9, 0.25, 0.32)
+  local n, pw = 3, h.w / 3
+  if abajo then
+    love.graphics.rectangle("fill", h.x, h.y, h.w, h.h - 10)
+    for i = 0, n - 1 do
+      local x0 = h.x + i * pw
+      love.graphics.polygon("fill", x0, h.y + h.h - 10, x0 + pw, h.y + h.h - 10, x0 + pw / 2, h.y + h.h)
+    end
+  else
+    love.graphics.rectangle("fill", h.x, h.y + 10, h.w, h.h - 10)
+    for i = 0, n - 1 do
+      local x0 = h.x + i * pw
+      love.graphics.polygon("fill", x0, h.y + 10, x0 + pw, h.y + 10, x0 + pw / 2, h.y)
+    end
+  end
+end
+
 function pintar.mundo(m)
-  love.graphics.clear(0.07, 0.08, 0.11)
+  fondo(m)
+  local tema = m.tema or TEMA_BASE
 
   -- Todo lo del mundo se dibuja desplazado por la cámara; el texto de ayuda no.
   love.graphics.push()
   love.graphics.translate(-math.floor(m.camaraX or 0), 0)
 
+  -- Los pinchos van antes que el suelo: los que están escondidos quedan tapados por él.
+  for _, h in ipairs(m.peligros or {}) do pincho(h) end
+
   for _, p in ipairs(m.plataformas) do
     if p.obstaculo then
-      love.graphics.setColor(0.75, 0.38, 0.3)
+      love.graphics.setColor(0.78, 0.42, 0.28)
     else
-      love.graphics.setColor(0.18, 0.21, 0.27)
+      color(tema.suelo)
     end
     love.graphics.rectangle("fill", p.x, p.y, p.w, p.h, 3)
+    love.graphics.setColor(1, 1, 1, 0.22)
+    love.graphics.rectangle("fill", p.x, p.y, p.w, 4, 2)
   end
 
-  if m.meta then
-    love.graphics.setColor(0.95, 0.8, 0.25)
-    love.graphics.rectangle("fill", m.meta.x, m.meta.y, m.meta.w, m.meta.h, 3)
-  end
+  if m.meta then meta(m) end
 
   local j = m.jugador
-  love.graphics.setColor(0.31, 0.61, 0.98)
+  love.graphics.setColor(0.2, 0.45, 0.95)
   love.graphics.rectangle("fill", j.x, j.y, j.w, j.h, 4)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.rectangle("fill", j.x + j.w - 14, j.y + 8, 5, 6)
+  love.graphics.rectangle("fill", j.x + j.w - 22, j.y + 8, 5, 6)
 
   love.graphics.pop()
 
-  love.graphics.setColor(0.55, 0.6, 0.7)
+  -- El HUD: sobre una franja oscura para que se lea con cualquier fondo.
+  love.graphics.setColor(0, 0, 0, 0.45)
+  love.graphics.rectangle("fill", 0, 0, 600, 56)
+  love.graphics.setColor(1, 1, 1)
   love.graphics.print(
-    "flechas o A/D · espacio salta · R reinicia · C copia · E entrega ya · " ..
-    "F5 recarga tu código · TAB esconde el panel", 14, 12)
+    "flechas o A/D · espacio salta · R reinicia · E entrega ya · TAB panel", 14, 8)
+  love.graphics.print(m.nombre or "", 14, 28)
+  for i = 1, 3 do corazon(430 + (i - 1) * 30, 36, i <= (m.vidas or 0)) end
+  if m.viento and m.viento ~= 0 then
+    love.graphics.setColor(0.7, 0.9, 1)
+    love.graphics.print("viento " .. (m.viento > 0 and ">>>" or "<<<"), 520, 28)
+  end
 
-  if m.gano then
-    love.graphics.setColor(0.95, 0.8, 0.25)
-    love.graphics.print("¡Meta alcanzada! R para volver a empezar", 14, 34)
+  if m.gano or m.perdio then
+    love.graphics.setColor(0, 0, 0, 0.55)
+    love.graphics.rectangle("fill", 14, 68, 380, 30, 6)
+    love.graphics.setColor(m.gano and 1 or 0.95, m.gano and 0.85 or 0.45, m.gano and 0.25 or 0.4)
+    love.graphics.print(m.gano and "¡Meta alcanzada! R para el siguiente nivel"
+      or "Sin vidas. R para reintentar el nivel", 24, 76)
   end
   love.graphics.setColor(1, 1, 1)
 end

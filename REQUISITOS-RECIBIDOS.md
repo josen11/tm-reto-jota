@@ -14,3 +14,15 @@ Un personaje que se mueve con las flechas y salta. Hay suelo y al menos dos plat
 *llegó en el minuto 4 · chore*
 
 Saca el nivel del código: que las plataformas se lean de un fichero de datos y que haya al menos tres niveles distintos cargándose desde ahí.
+
+## [R-15] Renombra el motor
+
+*llegó en el minuto 8 · chore*
+
+`src/motor.lua` pasa a llamarse `src/mundo.lua`, y el módulo también. Que no quede ninguna referencia rota y las pruebas sigan pasando.
+
+## [R-18] El nivel se tiene que leer de un vistazo
+
+*llegó en el minuto 12 · feature*
+
+Ahora mismo cuesta distinguir dónde está el jugador y dónde las plataformas. Que se entienda en el primer segundo, sin mirar dos veces.

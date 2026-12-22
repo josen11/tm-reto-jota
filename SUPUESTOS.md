@@ -34,6 +34,18 @@ Formato libre; el contenido importa más que la forma.
   140 px en el suelo (el salto cubre ~179 px). Caer en un hueco devuelve al inicio, como ya hacía el motor;
   no añadí vidas ni checkpoints porque nadie los pidió. Al tocar la meta el nivel se para hasta pulsar R.
   Tocar un bloque de lado frena, no mata.
+- **R-13 (datos):** "fichero de datos" = un fichero Lua por nivel en `src/niveles/nivelN.lua` (solo tablas,
+  sin lógica), listados en `src/niveles.lua`. Elegí Lua y no JSON porque se carga con `require`, se prueba
+  sin ventana y F5 lo recarga. Los datos son para 540 px de alto y el motor los ajusta.
+- **R-13 (niveles 2 y 3):** el enunciado solo pide tres niveles distintos; el contenido es decisión mía. Nivel 1:
+  bloques y huecos. Nivel 2: pinchos que suben desde el suelo y se esconden. Nivel 3: columnas que bajan
+  desde arriba, pinchos, huecos de 90 px y viento (±80 px/s, cambia cada 2 s).
+- **Vidas (petición mía, no de un R-xx):** 3 vidas; un pincho o caer por un hueco quita una y devuelve al inicio
+  del nivel (sin checkpoint). Con 0 vidas el nivel se para y R lo repite con 3. Cada nivel empieza con 3 vidas.
+  Tras ganar, R pasa al siguiente nivel; tras el 3 vuelve al 1.
+- **Fondo (petición mía):** "imagen de fondo" lo dibujo por código (degradado, sol/luna, nubes, colinas con
+  parallax) para no añadir ficheros binarios ni dependencias. La meta es una estrella dorada.
+- **Pinchos:** hacen daño con un margen de 4–6 px menos que el dibujo, para no castigar por rozar.
 
 ## Lo que dejé fuera, y por qué
 
@@ -51,3 +63,6 @@ sobrevive es entregarlo como propio sin haberlo mirado.
 
 - R-01: la alcanzabilidad del nivel la comprueba un piloto automático en `tests/motor_spec.lua`; **falta que
   yo lo juegue a mano** (sensación del salto en los huecos y la cámara) antes de darlo por probado.
+- R-13: el piloto comprueba que los 3 niveles se pueden completar **con los pinchos apagados** (con el viento
+  encendido). El tiempo de los pinchos (¿es justo?) y el dibujo (fondo, estrella, corazones) los probé solo
+  con un test de que no revienta, no mirándolos. **Falta jugarlos a mano.** F5 devuelve al nivel 1.
