@@ -130,6 +130,27 @@ return function (t)
     esperar(j.poder == 0 and j.w == w0 and j.h == h0, "tras ~8 s vuelve a su tamaño")
   end)
 
+  t("el rayo no incrusta al personaje: crece cuando hay hueco", function (esperar)
+    local m = mundo.nuevo(960, 540, 1)
+    m.peligrosActivos = false
+    paso(m, 120)
+    local j = m.jugador
+    -- Debajo de la primera plataforma (y=410): el hueco libre mide menos que el tamaño grande.
+    local p = m.plataformas[2]
+    j.x, j.y = p.x + 20, p.y + p.h + 1
+    j.poder = 3
+    m:actualizar(1 / 60, {})
+    esperar(not j.grande, "con la plataforma encima no crece")
+    j.x = p.x + p.w + 60
+    m:actualizar(1 / 60, {})
+    m:actualizar(1 / 60, {})
+    esperar(j.grande, "en cuanto hay hueco, crece")
+    for _, q in ipairs(m.plataformas) do
+      esperar(not (j.x < q.x + q.w and q.x < j.x + j.w and j.y < q.y + q.h and q.y < j.y + j.h),
+        "no queda dentro de ninguna plataforma")
+    end
+  end)
+
   t("el nivel 1 se completa con el rayo recogido por el camino", function (esperar)
     local m = mundo.nuevo(960, 540, 1)
     m.peligrosActivos = false
@@ -141,6 +162,36 @@ return function (t)
     end
     esperar(m.gano, "se completa")
     esperar(rayoVisto, "el piloto pasó por el rayo y aun así llegó")
+  end)
+
+  t("tocar dos veces la misma dirección hace el barrido; una sola vez no", function (esperar)
+    local function barridos(m)
+      local n = 0
+      for _, e in ipairs(m.eventos) do if e == "barrido" then n = n + 1 end end
+      return n
+    end
+    local m = mundo.nuevo(960, 540, 1)
+    m.peligrosActivos = false
+    paso(m, 120)
+    m.eventos = {}
+    paso(m, 20, { derecha = true })
+    esperar(barridos(m) == 0, "mantener pulsado no barre")
+    paso(m, 30, {})
+    paso(m, 1, { derecha = true })
+    paso(m, 3, {})
+    paso(m, 1, { derecha = true })
+    esperar(barridos(m) == 1, "dos toques seguidos barren, barridos: " .. barridos(m))
+    paso(m, 60, {})
+    m.eventos = {}
+    paso(m, 1, { derecha = true })
+    paso(m, 30, {})
+    paso(m, 1, { derecha = true })
+    esperar(barridos(m) == 0, "dos toques muy separados no barren")
+    paso(m, 60, {})
+    paso(m, 1, { izquierda = true })
+    paso(m, 3, {})
+    paso(m, 1, { derecha = true })
+    esperar(barridos(m) == 0, "izquierda y luego derecha no cuenta como doble toque")
   end)
 
   t("el barrido impulsa en horizontal sin gravedad, una vez por salto", function (esperar)
@@ -165,9 +216,12 @@ return function (t)
     esperar(barridos == 2, "un barrido en suelo y otro en el aire, no más: " .. barridos)
   end)
 
-  t("el nivel 4 no se puede pasar sin barrido pero sí con él", function (esperar)
+  t("el nivel 4 (prototipo fuera de la lista) no se pasa sin barrido pero sí con él", function (esperar)
+    local nivel4 = require("src.niveles.nivel4")
+    niveles[#niveles + 1] = nivel4
+    local n = #niveles
     local function correr(sin)
-      local m = mundo.nuevo(960, 540, 4)
+      local m = mundo.nuevo(960, 540, n)
       m.peligrosActivos = false
       for _ = 1, 7200 do
         m:actualizar(1 / 60, piloto(m, sin))
@@ -175,8 +229,24 @@ return function (t)
       end
       return false
     end
-    esperar(correr(false), "con barrido se completa")
-    esperar(not correr(true), "sin barrido los huecos de 250 px son imposibles")
+    local conB, sinB = correr(false), correr(true)
+    niveles[n] = nil
+    esperar(conB, "con barrido se completa")
+    esperar(not sinB, "sin barrido los huecos de 250 px son imposibles")
+  end)
+
+  t("con el rayo los pinchos no hacen daño; sin él sí", function (esperar)
+    local m = mundo.nuevo(960, 540, 2)
+    local h = m.peligros[1]
+    h.mueve = nil
+    h.x, h.y0, h.y = m.jugador.x, m.jugador.y, m.jugador.y
+    m.jugador.poder = 3
+    paso(m, 3)
+    esperar(m.vidas == 3, "con el rayo no pierde vida, tiene " .. m.vidas)
+    m.jugador.poder = 0
+    h.x, h.y0, h.y = m.jugador.x, m.jugador.y, m.jugador.y
+    paso(m, 1)
+    esperar(m.vidas == 2, "sin rayo sí la pierde, tiene " .. m.vidas)
   end)
 
   t("el mundo anota sucesos para el sonido y no crece sin límite", function (esperar)

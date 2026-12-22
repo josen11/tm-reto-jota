@@ -2,6 +2,7 @@
 -- saltar y barrer (X o Shift) en el aire. Pocos pinchos, para que el reto sea el barrido.
 return {
   nombre = "Nivel 4 · El abismo (barrido)",
+  consejo = "BARRIDO: toca dos veces → (o X / Shift) EN EL AIRE para cruzar los huecos de 250 px",
   anchoMundo = 3500,
   inicio = { x = 80, y = 100 },
   tema = {

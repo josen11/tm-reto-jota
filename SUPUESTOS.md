@@ -53,7 +53,10 @@ Formato libre; el contenido importa más que la forma.
   pregunté al candidato: **1-3 saltan al nivel (solo existen 3) y 4-9 siguen copiando el requisito**; C copia todos.
   Cambié el texto de ayuda del panel en consecuencia. Si se añaden niveles 4+, sus teclas pasan a ser de nivel y se
   pierde la copia de esos números. Cambié dos líneas de `main.lua` (fuera del bloque de reloj/red).
-- **Barrido (petición mía, no de un R-xx):** tecla X o Shift. Impulso horizontal de 0,2 s (~130 px) hacia donde
+- **Barrido (petición mía, no de un R-xx):** se lanza con X o Shift, **o tocando dos veces seguidas la misma
+  dirección** (menos de 0,25 s entre toques; mantener pulsado no cuenta, y izquierda+derecha tampoco). Lo añadí
+  porque el candidato jugó el nivel 4 sin saber cómo se barría. Se explica en pantalla: consejo de 10 s en el nivel 1,
+  consejo fijo en el nivel 4 y la ayuda de teclas al pie. Impulso horizontal de 0,2 s (~130 px) hacia donde
   mira, sin gravedad mientras dura; vale en suelo y en el aire, **uno por salto** (se recarga al pisar suelo, con
   0,5 s de espera). Atraviesa el viento pero **no** protege de pinchos. "Movimiento vertical libre" no existe.
 - **Nivel 4 (petición mía):** huecos de 250 px; el salto solo cubre ~207, así que exige saltar y barrir en el aire
@@ -62,8 +65,32 @@ Formato libre; el contenido importa más que la forma.
   nivel y una fanfarria al llegar a la meta, y una melodía de fondo distinta por nivel. Nuevo `src/sonido.lua`;
   `main.lua` lo llama tras actualizar el mundo (el mundo solo anota sucesos en `mundo.eventos`). M silencia.
   Sin dispositivo de audio se desactiva sin romper el juego. **No lo he oído**: solo comprobé que se genera.
-- **R-25 (monedas no se recuperan al morir):** FUERA por ahora. No hay monedas en el juego (R-10 no me llegó), así
-  que no hay nada que conservar o recuperar. Si llegan monedas, la regla sería: lo recogido se queda al perder vida.
+- **R-25 (monedas no se recuperan al morir):** ENTRA. Rectifico mi nota anterior de "fuera": el candidato pidió
+  añadir monedas, así que ya hay 3 por nivel (12 en total, niveles 1-4). Recoger una la marca como tomada; **morir
+  no la devuelve ni baja el marcador**; solo repetir el nivel (R) o saltar a él con 1-4 las repone. "El marcador no
+  baja" lo interpreto como el contador del nivel y el total.
+- **Rayo (petición mía):** un rayo por nivel; 8 s con velocidad ×1,35 y tamaño ×1,25 (los pies se conservan). Morir
+  lo quita. No lo he jugado: el tamaño mayor podría rozar techos o bloques (el piloto automático lo recoge en el
+  nivel 1 y aun así llega a la meta).
+- **HUD (petición mía, tras ver tu captura):** barra superior en dos filas (nivel y viento arriba; vidas, monedas,
+  barrido y rayo abajo), ayuda de teclas al pie y cartel central grande en la meta o sin vidas.
+- **R-82 (un solo nivel, al final) contradice a R-13 (al menos tres niveles).** No se pueden cumplir los dos a la
+  vez. Decisión del candidato: la rama `feat/application-jota` se queda con los 4 niveles (cumple R-13) y se crea
+  la rama `demo-level-1` con solo el nivel 1 para la demo del lunes (cumple R-82), donde seguirá puliendo. La
+  arquitectura de datos de R-13 (un fichero por nivel + `src/niveles.lua`) se mantiene en ambas: el recorte es una
+  línea de la lista. Qué rama se entrega la decide el candidato; queda dicho aquí.
+- **Niveles 5-9, nivel 10 oculto (jefe) e historia pixelada:** ver "Lo que dejé fuera".
+- **Alcance (decisión del candidato):** hoy el juego llega **hasta el nivel 3**. `nivel4.lua` (que exige el
+  barrido) queda como prototipo fuera de `src/niveles.lua`, con su prueba; el barrido sigue habilitado. Niveles 4-9
+  detallados en `application-jota/ROADMAP.md`. Con 3 niveles las monedas son 9, no 12.
+- **Rayo e invulnerabilidad (petición del candidato):** con el rayo activo (8 s) los pinchos **no** hacen daño; el
+  personaje tiene un aura amarilla que parpadea en los últimos 2 s. **Caerse por un hueco sí cuesta una vida**:
+  "no morir" lo interpreto solo como inmunidad a pinchos, porque quitarla de los huecos dejaría el rayo sin reto.
+- **Teclas de nivel (R-93):** funcionan con 1-3 en el juego; en la pantalla del minuto 30 las teclas 1 y 2 son las
+  opciones "entrego / diez minutos más", así que ahí **no** cambian de nivel (puede haber causado una decisión
+  `seguir` involuntaria; el servidor registró `seguir`).
+- **Rayo y tamaño:** crece solo cuando hay hueco libre (si hay una plataforma encima espera), para no incrustarse.
+  Tras recibir R-70 (multijugador) lo descarté sin tocar código; ver "Lo que dejé fuera".
 - **R-18 (leer de un vistazo):** el personaje pasa a magenta con doble borde y ojos que miran hacia donde anda
   (único color así en pantalla); plataformas con contorno oscuro y borde superior claro; colinas pálidas para que
   no compitan; los primeros 2 s del nivel un aro y la etiqueta "TÚ" señalan al jugador. Ajusté el contraste del
@@ -82,8 +109,14 @@ más que entregarlo a medias.
 
 - (ejemplo) *R-70, multijugador a pantalla partida: no cabe en el tiempo que
   queda y tocaría el bucle entero. Prefiero entregar lo demás funcionando.*
-- R-25: monedas inexistentes en el juego; no hay mecánica que conservar al morir.
-- R-01: sin vidas, checkpoints ni enemigos móviles: el requisito no los pide.
+- R-70 (multijugador local a pantalla partida): fuera. Exige dos jugadores con entradas separadas, dos cámaras y
+  dos vistas, y toca `main.lua`, `mundo.lua` y `pintar.lua` a la vez; con el tiempo que queda pondría en riesgo lo
+  que ya funciona. Va al roadmap (`application-jota/ROADMAP.md`).
+- Niveles 5-9, nivel 10 oculto con jefe (se desbloquea con las 27 monedas sin morir) y la historia final pixelada:
+  fuera. Son un jefe con IA, un sistema de escenas y 5 niveles más; no caben en los minutos que quedan y tocan el
+  bucle entero. Lo dejo diseñado en `application-jota/Niveles-y-Narrativa.md`. (Con 9 niveles serían 27 monedas;
+  hoy hay 4 niveles y 12.)
+- R-01: sin checkpoints ni enemigos que persigan: el requisito no los pide.
 
 ## Lo que me dio la IA y no verifiqué
 

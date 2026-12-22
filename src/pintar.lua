@@ -114,6 +114,11 @@ end
 --- miran hacia donde anda.
 local function personaje(m)
   local j = m.jugador
+  -- Con el rayo: aura amarilla (parpadea en los últimos 2 s) porque es invulnerable a los pinchos.
+  if (j.poder or 0) > 0 and (j.poder > 2 or math.floor(love.timer.getTime() * 8) % 2 == 0) then
+    love.graphics.setColor(1, 0.95, 0.2, 0.35)
+    love.graphics.ellipse("fill", j.x + j.w / 2, j.y + j.h / 2, j.w * 1.1, j.h * 0.85)
+  end
   -- Estela durante el barrido: copias tenues hacia atrás.
   if (j.barrido or 0) > 0 then
     for k = 1, 4 do
@@ -257,13 +262,20 @@ local function hud(m)
   medidorViento(m)
 
   love.graphics.setColor(1, 1, 1, 0.65)
-  love.graphics.print("flechas/A-D mover · espacio salta · X/Shift barrido · M sonido · R reinicia · E entrega · TAB panel",
+  love.graphics.print("flechas/A-D mover · espacio salta · barrido: doble toque → o X/Shift · M sonido · R reinicia · E entrega",
     14, H - 22)
+
+  if m.consejo and (not m.consejoHasta or (m.t or 0) < m.consejoHasta) and not (m.gano or m.perdio) then
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.rectangle("fill", 14, H - 82, 572, 44, 8)
+    love.graphics.setColor(1, 0.9, 0.3)
+    love.graphics.printf(m.consejo, 24, H - 72, 552, "left")
+  end
 
   if m.gano or m.perdio then
     local ultimo = m.gano and m.nivel and m.nivel >= #require("src.niveles")
     love.graphics.setColor(0, 0, 0, 0.55)
-    love.graphics.rectangle("fill", 0, 0, 600, H)
+    love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), H)
     love.graphics.setColor(0.05, 0.05, 0.1, 0.9)
     love.graphics.rectangle("fill", 70, H / 2 - 70, 460, 140, 12)
     love.graphics.setColor(m.gano and 1 or 0.95, m.gano and 0.85 or 0.4, m.gano and 0.25 or 0.4)

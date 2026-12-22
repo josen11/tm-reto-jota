@@ -28,6 +28,7 @@ local PODER_DUR = 8        -- s que dura el rayo
 local PODER_VEL = 1.35     -- multiplica la velocidad con el rayo
 local PODER_TAM = 1.25     -- y el tamaño
 local RADIO_ITEM = 11      -- las monedas y los rayos son cajas de 22 px
+local TOQUE_DOBLE = 0.25   -- s entre dos toques de la misma dirección para el barrido
 
 --- Anota un suceso (salto, barrido, vida, meta, nivel) para quien quiera oírlo.
 --- El mundo no suena: `src/sonido.lua` lee y vacía esta lista.
@@ -81,6 +82,7 @@ function mundo:cargarNivel(n)
   end
   self.hist[n] = 0
   self.vientoCfg = d.viento
+  self.consejo, self.consejoHasta = d.consejo, d.consejoHasta
   self.inicio = { x = d.inicio.x, y = d.inicio.y + dy }
 
   self.t, self.tgano = 0, 0
@@ -127,6 +129,7 @@ function mundo:recolocar()
   j.x, j.y, j.vx, j.vy, j.enSuelo = self.inicio.x, self.inicio.y, 0, 0, false
   j.barrido, j.espera, j.puedeBarrer = 0, 0, true
   j.poder, j.grande, j.w, j.h = 0, false, ANCHO, ALTO
+  j.dirPrev, j.ultimoToque = 0, nil
   seguir(self)
 end
 
@@ -169,16 +172,24 @@ function mundo:actualizar(dt, entrada)
   end
 
   -- El rayo: más rápido y más grande mientras dura. Al crecer o encoger se
-  -- conservan los pies, para no hundirse en el suelo.
+  -- conservan los pies. Crecer espera a que haya hueco: sin esto el personaje
+  -- podía quedar incrustado en un bloque o en una plataforma baja.
   j.poder = math.max(0, j.poder - dt)
   local grande = j.poder > 0
   if grande ~= j.grande then
-    local h0 = j.h
-    j.grande = grande
-    j.w, j.h = ANCHO * (grande and PODER_TAM or 1), ALTO * (grande and PODER_TAM or 1)
-    j.y = j.y + h0 - j.h
+    local w1, h1 = ANCHO * (grande and PODER_TAM or 1), ALTO * (grande and PODER_TAM or 1)
+    local caja = { x = j.x, y = j.y + j.h - h1, w = w1, h = h1 }
+    local libre = true
+    if grande then
+      for _, p in ipairs(self.plataformas) do
+        if solapan(caja, p) then libre = false; break end
+      end
+    end
+    if libre then
+      j.grande, j.y, j.w, j.h = grande, caja.y, w1, h1
+    end
   end
-  local k = grande and PODER_VEL or 1
+  local k = j.grande and PODER_VEL or 1
 
   j.vx = 0
   if entrada.izquierda then j.vx = -VELOCIDAD * k; j.mirando = -1 end
@@ -191,10 +202,19 @@ function mundo:actualizar(dt, entrada)
   end
 
   -- Barrido: un impulso horizontal corto hacia donde mira, sin gravedad mientras
-  -- dura. Se recarga al pisar suelo, así que es uno por salto.
+  -- dura. Se lanza con X o Shift, o tocando dos veces seguidas la misma dirección.
+  -- Se recarga al pisar suelo, así que es uno por salto.
+  local dir = entrada.derecha and 1 or (entrada.izquierda and -1 or 0)
+  local doble = false
+  if dir ~= 0 and dir ~= j.dirPrev then
+    local u = j.ultimoToque
+    doble = u ~= nil and u.dir == dir and self.t - u.t <= TOQUE_DOBLE
+    j.ultimoToque = { dir = dir, t = self.t }
+  end
+  j.dirPrev = dir
   if j.enSuelo and j.espera <= 0 then j.puedeBarrer = true end
   j.espera = math.max(0, j.espera - dt)
-  if entrada.barrido and j.puedeBarrer and j.barrido <= 0 then
+  if (entrada.barrido or doble) and j.puedeBarrer and j.barrido <= 0 then
     j.barrido, j.puedeBarrer, j.espera = DUR_BARRIDO, false, ESPERA_BARRIDO
     self:emitir("barrido")
   end
@@ -234,9 +254,10 @@ function mundo:actualizar(dt, entrada)
   if j.x < 0 then j.x = 0 end
   if j.x + j.w > self.anchoMundo then j.x = self.anchoMundo - j.w end
 
-  -- Caerse por un hueco o tocar un pincho cuesta una vida.
+  -- Caerse por un hueco o tocar un pincho cuesta una vida. Con el rayo activo los
+  -- pinchos no hacen daño (caerse por un hueco sí).
   if j.y > self.alto + 200 then self:perderVida(); return self end
-  if self.peligrosActivos then
+  if self.peligrosActivos and j.poder <= 0 then
     for _, h in ipairs(self.peligros) do
       if golpea(j, h) then self:perderVida(); return self end
     end

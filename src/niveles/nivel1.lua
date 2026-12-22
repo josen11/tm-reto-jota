@@ -2,6 +2,9 @@
 -- Las coordenadas son para una ventana de 540 px de alto; el mundo las ajusta si cambia.
 return {
   nombre = "Nivel 1 · La pradera",
+  -- Se enseña el barrido en el primer nivel, aunque solo lo exija el nivel 4.
+  consejo = "Barrido: toca dos veces → (o X / Shift). Salta y barre en el aire para ir más lejos",
+  consejoHasta = 10,
   anchoMundo = 3300,
   inicio = { x = 80, y = 100 },
   tema = {
