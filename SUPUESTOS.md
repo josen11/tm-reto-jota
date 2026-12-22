@@ -61,7 +61,7 @@ más que entregarlo a medias.
 Si algo salió del modelo y no lo comprobaste, dilo aquí. **No resta.** Lo que no
 sobrevive es entregarlo como propio sin haberlo mirado.
 
-- R-01: la alcanzabilidad del nivel la comprueba un piloto automático en `tests/motor_spec.lua`; **falta que
+- R-01: la alcanzabilidad del nivel la comprueba un piloto automático en `tests/mundo_spec.lua`; **falta que
   yo lo juegue a mano** (sensación del salto en los huecos y la cámara) antes de darlo por probado.
 - R-13: el piloto comprueba que los 3 niveles se pueden completar **con los pinchos apagados** (con el viento
   encendido). El tiempo de los pinchos (¿es justo?) y el dibujo (fondo, estrella, corazones) los probé solo

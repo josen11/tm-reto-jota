@@ -26,3 +26,9 @@ Saca el nivel del código: que las plataformas se lean de un fichero de datos y 
 *llegó en el minuto 12 · feature*
 
 Ahora mismo cuesta distinguir dónde está el jugador y dónde las plataformas. Que se entienda en el primer segundo, sin mirar dos veces.
+
+## [R-93] Cambiar de nivel con los números
+
+*llegó en el minuto 16 · chore*
+
+Para probar rápido, que las teclas 1 a 9 salten directamente a ese nivel.

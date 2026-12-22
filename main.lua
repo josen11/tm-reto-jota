@@ -12,8 +12,8 @@
   atraviesa el suelo. A partir de ahí, los requisitos van llegando solos.
 ]]
 
--- `motor` y `pintar` no son locales fijos: F5 los vuelve a cargar.
-local motor = require("src.motor")
+-- `mundoJuego` y `pintar` no son locales fijos: F5 los vuelve a cargar.
+local mundoJuego = require("src.mundo")
 local pintar = require("src.pintar")
 local requisitos = require("src.requisitos")
 local decision = require("src.decision")
@@ -57,9 +57,9 @@ local function recargar()
   for _, n in ipairs(sueltos) do copia[n] = package.loaded[n]; package.loaded[n] = nil end
 
   local ok, err = pcall(function ()
-    motor = require("src.motor")
+    mundoJuego = require("src.mundo")
     pintar = require("src.pintar")
-    local nuevo = motor.nuevo(love.graphics.getWidth(), love.graphics.getHeight())
+    local nuevo = mundoJuego.nuevo(love.graphics.getWidth(), love.graphics.getHeight())
     -- Se conserva dónde estabas: recargar no debería devolverte al principio.
     if mundo and mundo.jugador and nuevo.jugador then
       nuevo.jugador.x, nuevo.jugador.y = mundo.jugador.x, mundo.jugador.y
@@ -116,7 +116,7 @@ function love.load(args)
   -- sin acordarse del argumento.
   if not requisitos.run and not plan.activo then requisitos.reanudar(ENDPOINT) end
 
-  mundo = motor.nuevo(love.graphics.getWidth(), love.graphics.getHeight())
+  mundo = mundoJuego.nuevo(love.graphics.getWidth(), love.graphics.getHeight())
 end
 
 function love.update(dt)

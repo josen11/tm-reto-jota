@@ -233,13 +233,13 @@ servidor y el identificador está en `.tm-run`.
 ```
 main.lua            arranque, teclado, bucle
 conf.lua            la ventana
-src/motor.lua       física, colisiones y estado — Lua puro, sin love.*
+src/mundo.lua       física, colisiones y estado — Lua puro, sin love.*
 src/pintar.lua      lo que se ve
 src/requisitos.lua  el cliente del goteo
 tests/              el corredor de pruebas y los casos de demo
 ```
 
-La separación entre `motor.lua` y `pintar.lua` está puesta a propósito: la lógica
+La separación entre `mundo.lua` y `pintar.lua` está puesta a propósito: la lógica
 se prueba sin abrir ventana, y por eso las pruebas tardan medio segundo. Puedes
 romper esa separación si quieres — pero entonces dilo en `SUPUESTOS.md` y di por
 qué, que para eso está.

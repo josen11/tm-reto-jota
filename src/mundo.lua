@@ -1,5 +1,5 @@
 --[[
-  El motor del juego: física, colisiones y estado. **Lua puro**.
+  El mundo del juego: física, colisiones y estado. **Lua puro**.
 
   Aquí no se llama a `love.*` a propósito. Todo lo que decide qué pasa vive en
   este fichero, y por eso se puede probar sin abrir una ventana: `love . --test`
@@ -9,8 +9,8 @@
   aquí, casi seguro que la lógica se está mezclando con el dibujo.
 ]]
 
-local motor = {}
-motor.__index = motor
+local mundo = {}
+mundo.__index = mundo
 
 local niveles = require("src.niveles")
 
@@ -22,8 +22,8 @@ local ALTO_REF = 540       -- el alto para el que están escritos los niveles
 
 --- Un mundo nuevo, con el nivel `nivel` (el 1 por defecto) leído de `src/niveles/`.
 --- `ancho` y `alto` son los de la vista; el mundo es más largo (`anchoMundo`).
-function motor.nuevo(ancho, alto, nivel)
-  local m = setmetatable({}, motor)
+function mundo.nuevo(ancho, alto, nivel)
+  local m = setmetatable({}, mundo)
   m.ancho, m.alto = ancho or 960, alto or 540
   m.jugador = { x = 80, y = 100, vx = 0, vy = 0, w = 28, h = 36, enSuelo = false }
   -- Los pinchos hacen daño; los tests lo apagan para comprobar solo el recorrido.
@@ -33,7 +33,7 @@ function motor.nuevo(ancho, alto, nivel)
 end
 
 --- Copia el nivel `n` de los datos al mundo y deja la partida en su inicio.
-function motor:cargarNivel(n)
+function mundo:cargarNivel(n)
   local d = assert(niveles[n], "no existe el nivel " .. tostring(n))
   local dy = self.alto - ALTO_REF
   self.nivel, self.nombre, self.tema = n, d.nombre, d.tema
@@ -88,21 +88,21 @@ local function golpea(j, h)
   return solapan(j, { x = h.x + 4, y = h.y + 6, w = h.w - 8, h = h.h - 12 })
 end
 
-function motor:recolocar()
+function mundo:recolocar()
   local j = self.jugador
   j.x, j.y, j.vx, j.vy, j.enSuelo = self.inicio.x, self.inicio.y, 0, 0, false
   seguir(self)
 end
 
 --- Quita una vida y devuelve al personaje al inicio; sin vidas, el nivel se para.
-function motor:perderVida()
+function mundo:perderVida()
   self.vidas = self.vidas - 1
   if self.vidas <= 0 then self.perdio = true end
   self:recolocar()
 end
 
 --- Un paso de simulación. `entrada` es { izquierda, derecha, saltar }.
-function motor:actualizar(dt, entrada)
+function mundo:actualizar(dt, entrada)
   local j = self.jugador
   entrada = entrada or {}
 
@@ -170,10 +170,10 @@ end
 
 --- R: reinicia el nivel con las tres vidas. Tras ganar, pasa al siguiente (y
 --- tras el último vuelve al primero).
-function motor:reiniciar()
+function mundo:reiniciar()
   local n = self.nivel
   if self.gano then n = n % #niveles + 1 end
   self:cargarNivel(n)
 end
 
-return motor
+return mundo

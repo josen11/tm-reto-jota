@@ -7,7 +7,7 @@ Verificado contra el checkout inicial. Si el repo cambió, manda el código.
 ```
 main.lua            arranque, teclado, bucle, F5. Mezcla tu juego con la infraestructura
 conf.lua            ventana 960x540, redimensionable, t.version = "11.4"
-src/motor.lua       física, colisiones, estado. Lua puro, sin love.*  ← aquí va la lógica
+src/mundo.lua       física, colisiones, estado. Lua puro, sin love.*  ← aquí va la lógica
 src/pintar.lua      dibujo del mundo y del panel de requisitos         ← aquí va lo visual
 src/util.lua        reloj, limitar, contar, porcentaje (¡con trampas!)
 src/requisitos.lua  cliente del goteo (INFRA)
@@ -23,9 +23,9 @@ Patrón: **separación en tres capas + bucle de juego**.
 
 | Capa | Responsabilidad | Prohibido |
 |---|---|---|
-| `motor` | Estado y reglas. `motor.nuevo(ancho, alto)`, `mundo:actualizar(dt, entrada)`, `mundo:reiniciar()` | `love.*`, leer teclado, dibujar |
+| `mundo` | Estado y reglas. `mundo.nuevo(ancho, alto, nivel)`, `m:actualizar(dt, entrada)`, `m:reiniciar()` (la instancia es `mundo` en `main.lua`, el módulo `mundoJuego`) | `love.*`, leer teclado, dibujar |
 | `pintar` | Lee el estado y dibuja (`pintar.mundo(m)`) | Decidir reglas, mutar el mundo |
-| `main` | Traduce teclado → tabla `entrada` `{izquierda, derecha, saltar}`, llama a motor y pintar | Lógica de juego |
+| `main` | Traduce teclado → tabla `entrada` `{izquierda, derecha, saltar}`, llama a mundo y pintar | Lógica de juego |
 
 Contrato de entrada: `main.lua` hace `pcall(mundo:actualizar, dt, entrada)` y
 `pcall(pintar.mundo, mundo)`. Un error tuyo se enseña en pantalla y **no tumba el
@@ -37,7 +37,7 @@ solo las lee. Detalle de patrones permitidos en [triage](triage.md#patrones-perm
 
 ## Dónde engancha cada tipo de requisito
 
-| Requisito típico | Motor | Pintar | Main |
+| Requisito típico | Mundo | Pintar | Main |
 |---|---|---|---|
 | Monedas, marcador, vidas, meta | listas/contadores en `mundo`, colisión con `solapan` | HUD | — |
 | Nuevo control o acción | rama en `actualizar` según `entrada.<accion>` | — | tecla → `entrada` |
@@ -75,7 +75,7 @@ anótalo en `SUPUESTOS.md`.
 
 El panel de requisitos ocupa los 360 px de la derecha (`pintar.requisitos`).
 El escenario útil es ~600 px de ancho; `TAB` lo oculta. `love.resize` solo actualiza
-`mundo.ancho/alto`: el suelo creado en `motor.nuevo` **no** se reajusta.
+`mundo.ancho/alto`: el suelo de los niveles no se reajusta.
 
 ## Trampas conocidas (leer antes de usar)
 
@@ -83,8 +83,8 @@ El escenario útil es ~600 px de ancho; `TAB` lo oculta. `love.resize` solo actu
 |---|---|---|
 | `src/util.lua` `reloj`, `contar`, `porcentaje` | **Corregidos antes del reto** (65 s → `"1:05"`, `contar` ya incluye el último, `porcentaje` redondea) con tests nuevos en `tests/util_spec.lua`. Ver `SUPUESTOS.md` | Los originales solo probaban 90 s, un `false` al final y 5/10 |
 | `src/util.lua` `util.limitar` | Si `min > max` devuelve `min` sin avisar | Sin caso |
-| `src/motor.lua` | No hay velocidad terminal; con `dt` capado a 1/30 un salto desde muy alto podría atravesar una plataforma de 18 px | Sin caso |
-| `src/motor.lua` `actualizar` | Caer por debajo de `alto + 200` llama a `reiniciar()`: no hay concepto de vida ni de checkpoint | Test "caerse devuelve al inicio" |
+| `src/mundo.lua` | No hay velocidad terminal; con `dt` capado a 1/30 un salto desde muy alto podría atravesar una plataforma de 18 px | Sin caso |
+| `src/mundo.lua` `actualizar` | Caer por debajo de `alto + 200` quita una vida y recoloca al inicio (no hay checkpoint) | Test "caer por un hueco cuesta una vida" |
 | `src/requisitos.lua:91` | El correo va sin URL-encode: un `+` en el correo llega como espacio | Sin red en tests |
 | `tests/correr.lua:28` | Specs en lista fija | Un `_spec.lua` nuevo no corre si no lo añades |
 | `tests/sintaxis_spec.lua` | Compila **todo** `.lua` del repo: un fichero suelto roto pone la suite en rojo | — |

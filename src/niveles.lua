@@ -1,6 +1,6 @@
 --[[
   Los niveles. Cada uno vive en su fichero de datos (`src/niveles/nivelN.lua`) y
-  no contiene lógica: plataformas, peligros, meta, viento y colores. El motor los
+  no contiene lógica: plataformas, peligros, meta, viento y colores. El mundo los
   lee con `cargarNivel`. Para añadir un nivel, crea el fichero y añádelo a esta lista.
 ]]
 return {

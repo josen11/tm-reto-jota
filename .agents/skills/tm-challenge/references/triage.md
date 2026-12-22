@@ -52,10 +52,10 @@ mínimo que resuelva el requisito:
 
 | Patrón | Úsalo cuando | Forma mínima en este repo |
 |---|---|---|
-| Separación de capas | Siempre | motor puro / pintar / main (ver [repo-map](repo-map.md)) |
+| Separación de capas | Siempre | mundo puro / pintar / main (ver [repo-map](repo-map.md)) |
 | Bucle de juego | Siempre | ya existe: `love.update` y `love.draw` |
 | Máquina de estados pequeña | Hay ≥3 modos (mapa, juego, pausa, victoria) | `mundo.estado = "jugando"` + `if` por estado; sin framework |
-| Orientado a datos | Hay listas de niveles, enemigos, monedas, preguntas | Tablas Lua en el motor o un módulo `src/datos.lua` |
+| Orientado a datos | Hay listas de niveles, enemigos, monedas, preguntas | Tablas Lua en `src/niveles/` o en el mundo |
 | Componentes simples | Entidades con posición/velocidad/vidas | Tablas planas; sin ECS |
 | Restauración tipo Memento | Hay checkpoint | Copiar solo los campos a restaurar (posición, vidas), no un snapshot total |
 | Strategy | Hay ≥2 comportamientos intercambiables reales | Tabla de funciones; clase solo si hace falta |
@@ -78,7 +78,7 @@ Formato del mensaje (el id va primero; asunto ≤ 72 caracteres, imperativo, en 
 ```
 R-10: añadir monedas y marcador en pantalla
 
-- motor: lista de monedas y contador; solapan() decide la recogida
+- mundo: lista de monedas y contador; solapan() decide la recogida
 - pintar: HUD con el marcador (util.reloj ya corregido)
 - tests: recoger una moneda suma 1; no se recoge dos veces
 Supuesto: una moneda vale 1 punto (R-10 no lo define). Ver SUPUESTOS.md.
@@ -86,7 +86,7 @@ Supuesto: una moneda vale 1 punto (R-10 no lo define). Ver SUPUESTOS.md.
 
 ```powershell
 git add -A
-git commit -m "R-10: añadir monedas y marcador en pantalla" -m "- motor: ...`n- pintar: ...`n- tests: ...`nSupuesto: ..." -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+git commit -m "R-10: añadir monedas y marcador en pantalla" -m "- mundo: ...`n- pintar: ...`n- tests: ...`nSupuesto: ..." -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 ```
 
 Reglas:

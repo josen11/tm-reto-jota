@@ -1,6 +1,6 @@
 ---
 name: tm-challenge
-description: Prepara y ejecuta el reto técnico de TailorMind (platformer en Lua/LÖVE, 30 minutos, requisitos que llegan por goteo y no caben todos). Úsalo para analizar el repo antes de la partida, redactar el plan sellado, triar cada requisito R-xx (entra / entra con supuesto / preguntar / fuera), implementar respetando motor/pintar/main, llevar SUPUESTOS.md y un commit por requisito, decidir en el minuto 30 y armar la entrega (chat.md, PLAN-SELLADO.md, REQUISITOS-RECIBIDOS.md). Disparadores - "reto TailorMind", "tm-challenge", "llegó un requisito", "R-10", "minuto 30", "entrego ya", "prepárame para el reto". No sirve para postular (usa tm-apply) ni para consultar el servidor (usa tm-reto).
+description: Prepara y ejecuta el reto técnico de TailorMind (platformer en Lua/LÖVE, 30 minutos, requisitos que llegan por goteo y no caben todos). Úsalo para analizar el repo antes de la partida, redactar el plan sellado, triar cada requisito R-xx (entra / entra con supuesto / preguntar / fuera), implementar respetando mundo/pintar/main, llevar SUPUESTOS.md y un commit por requisito, decidir en el minuto 30 y armar la entrega (chat.md, PLAN-SELLADO.md, REQUISITOS-RECIBIDOS.md). Disparadores - "reto TailorMind", "tm-challenge", "llegó un requisito", "R-10", "minuto 30", "entrego ya", "prepárame para el reto". No sirve para postular (usa tm-apply) ni para consultar el servidor (usa tm-reto).
 ---
 
 # tm-challenge
@@ -84,11 +84,11 @@ Para cada R-xx, en este orden y sin saltarte el paso 2:
 2. **Decidir** (tabla en [triage](references/triage.md#decision)): `ENTRA` ·
    `ENTRA CON SUPUESTO` · `PREGUNTAR` · `FUERA`. Si contradice a otro requisito o
    cambia una regla ya implementada, **pregunta** antes de elegir un bando.
-3. **Prueba primero** cuando la regla es lógica (va en `src/motor.lua` o en un módulo
+3. **Prueba primero** cuando la regla es lógica (va en `src/mundo.lua` o en un módulo
    puro nuevo). Añade el caso a un spec existente; si creas un spec nuevo, regístralo
    en `tests/correr.lua` (la lista es fija, no autodescubre).
 4. **Implementar** en capas: regla en Lua puro → dibujo en `src/pintar.lua` →
-   entrada en `main.lua`. Ninguna llamada `love.*` en el motor.
+   entrada en `main.lua`. Ninguna llamada `love.*` en el mundo.
 5. **Cerrar** — `--test` en verde, la persona lo prueba a mano y se anota en
    `SUPUESTOS.md`. **El agente no hace `git commit`**: deja los cambios en el árbol
    de trabajo y entrega el mensaje listo para copiar ([protocolo](references/triage.md#protocolo-de-commit)).
@@ -121,7 +121,7 @@ sin esperar a que la persona los pegue. No llames al servidor para eso.
 
 | Sigo solo (autonomía) | Me detengo y pregunto (puerta de arquitectura) |
 |---|---|
-| `ENTRA` / `ENTRA CON SUPUESTO` reversible dentro de `motor`/`pintar` | Un módulo o fichero nuevo, o una máquina de estados |
+| `ENTRA` / `ENTRA CON SUPUESTO` reversible dentro de `mundo`/`pintar` | Un módulo o fichero nuevo, o una máquina de estados |
 | Pruebas, HUD, constantes, nombres, teclas libres | Cambiar una regla ya entregada, o dos requisitos que se contradicen |
 | Anotar el supuesto en `SUPUESTOS.md` y **dejar listo** el mensaje de commit `R-xx:` (sin ejecutarlo) | Tocar `main.lua` más allá de mapear una tecla, o el estado que F5 pierde |
 | Marcar `FUERA` con motivo cuando es evidente (red, multijugador, dependencias) | Dependencias, MCP, ficheros fuera del repo, o recortar el flujo principal |

@@ -1,5 +1,5 @@
 -- Nivel 1: la pradera. Solo bloques fijos y dos huecos en el suelo.
--- Las coordenadas son para una ventana de 540 px de alto; el motor las ajusta si cambia.
+-- Las coordenadas son para una ventana de 540 px de alto; el mundo las ajusta si cambia.
 return {
   nombre = "Nivel 1 · La pradera",
   anchoMundo = 3300,
