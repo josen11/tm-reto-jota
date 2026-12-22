@@ -27,5 +27,8 @@ return {
     { x = 2760, y = 420, w = 40, h = 80, obstaculo = true },
   },
   peligros = {},
+  -- Centros. Las monedas premian saltar un hueco o subir a una plataforma.
+  monedas = { { x = 310, y = 370 }, { x = 580, y = 280 }, { x = 1070, y = 400 } },
+  rayos = { { x = 1250, y = 468 } },
   meta = { x = 3100, y = 410, w = 36, h = 90 },
 }

@@ -46,7 +46,8 @@ local function fondo(m)
     end
   end
 
-  color(tema.colinas)
+  -- Las colinas van pálidas: son decoración y no deben competir con las plataformas.
+  color(tema.colinas, 0.5)
   for i = 1, 6 do
     local cx = (i * 420 - cam * 0.5) % (W + 500) - 250
     love.graphics.ellipse("fill", cx, H - 40, 260, 110 + (i * 23) % 60)
@@ -108,6 +109,179 @@ local function pincho(h)
   end
 end
 
+--- El personaje: magenta con borde blanco y oscuro, el único de ese color en
+--- pantalla, para que se encuentre de un vistazo sobre cualquier fondo. Los ojos
+--- miran hacia donde anda.
+local function personaje(m)
+  local j = m.jugador
+  -- Estela durante el barrido: copias tenues hacia atrás.
+  if (j.barrido or 0) > 0 then
+    for k = 1, 4 do
+      love.graphics.setColor(0.95, 0.2, 0.7, 0.45 - k * 0.09)
+      love.graphics.rectangle("fill", j.x - (j.mirando or 1) * k * 14, j.y + 3, j.w, j.h - 6, 4)
+    end
+  end
+  love.graphics.setColor(0, 0, 0, 0.35)
+  love.graphics.ellipse("fill", j.x + j.w / 2, j.y + j.h + 2, j.w * 0.6, 4)
+  love.graphics.setColor(0.1, 0.05, 0.15)
+  love.graphics.rectangle("fill", j.x - 3, j.y - 3, j.w + 6, j.h + 6, 6)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.rectangle("fill", j.x - 1.5, j.y - 1.5, j.w + 3, j.h + 3, 5)
+  love.graphics.setColor(0.95, 0.2, 0.7)
+  love.graphics.rectangle("fill", j.x, j.y, j.w, j.h, 4)
+
+  local d = j.mirando or 1
+  local base = j.x + j.w / 2 + d * 4
+  for _, dx in ipairs({ -6, 6 }) do
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.rectangle("fill", base + dx - 4, j.y + 8, 8, 9, 2)
+    love.graphics.setColor(0.08, 0.05, 0.12)
+    love.graphics.rectangle("fill", base + dx - 2 + d * 2, j.y + 10, 4, 6, 1)
+  end
+end
+
+--- Al empezar un nivel, un aro y una etiqueta señalan al jugador un par de segundos.
+local function marcaDeInicio(m)
+  if (m.t or 99) > 2 then return end
+  local j = m.jugador
+  local k = 1 - m.t / 2
+  love.graphics.setColor(1, 1, 1, 0.8 * k)
+  love.graphics.setLineWidth(3)
+  love.graphics.circle("line", j.x + j.w / 2, j.y + j.h / 2, 34 + (1 - k) * 14)
+  love.graphics.setLineWidth(1)
+  love.graphics.setColor(0, 0, 0, 0.55 * k)
+  love.graphics.rectangle("fill", j.x + j.w / 2 - 20, j.y - 40, 40, 20, 5)
+  love.graphics.setColor(1, 1, 1, k)
+  love.graphics.printf("TÚ", j.x + j.w / 2 - 20, j.y - 37, 40, "center")
+end
+
+--- Rayas que cruzan la pantalla en la dirección del viento: se ve de un vistazo
+--- hacia dónde sopla y con cuánta fuerza.
+pintar.rachas = 0
+local function rachas(m)
+  local v = m.viento or 0
+  if v == 0 then return end
+  pintar.rachas = pintar.rachas + v * 1.6 * love.timer.getDelta()
+  love.graphics.setColor(1, 1, 1, 0.28)
+  love.graphics.setLineWidth(2)
+  for i = 1, 14 do
+    local x = (i * 71 + pintar.rachas) % m.ancho
+    local y = 70 + (i * 131) % (m.alto * 0.7)
+    local largo = math.abs(v) * 0.22
+    love.graphics.line(x, y, x + (v > 0 and largo or -largo), y)
+  end
+  love.graphics.setLineWidth(1)
+end
+
+--- El medidor de viento (como en Gunbound): flecha con la fuerza y el sentido, y
+--- los segundos que faltan para que cambie.
+local function medidorViento(m)
+  if not m.vientoCfg then return end
+  local v, cx, y = m.viento or 0, 470, 38
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.print("viento", 350, 7)
+  love.graphics.setColor(1, 1, 1, 0.3)
+  love.graphics.rectangle("fill", cx - 56, y - 3, 112, 6, 3)
+  love.graphics.setColor(1, 1, 1, 0.8)
+  love.graphics.rectangle("fill", cx - 1, y - 7, 2, 14)
+  local largo = v * 0.55
+  love.graphics.setColor(0.55, 0.9, 1)
+  love.graphics.rectangle("fill", math.min(cx, cx + largo), y - 4, math.abs(largo), 8, 3)
+  local d = v >= 0 and 1 or -1
+  love.graphics.polygon("fill", cx + largo, y - 10, cx + largo, y + 10, cx + largo + d * 13, y)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.print(("cambia en %ds"):format(math.ceil(m.vientoRestante or 0)), 500, 7)
+end
+
+local fuentes = {}
+local function fuente(tam)
+  fuentes[tam] = fuentes[tam] or love.graphics.newFont(tam)
+  return fuentes[tam]
+end
+
+local function moneda(c, t)
+  local cx, cy = c.x + c.w / 2, c.y + c.h / 2 + math.sin(t * 4 + c.x) * 3
+  local ancho = math.abs(math.cos(t * 3 + c.x)) * 9 + 3
+  love.graphics.setColor(0.65, 0.45, 0.05)
+  love.graphics.ellipse("fill", cx, cy, ancho + 2, 13)
+  love.graphics.setColor(1, 0.82, 0.1)
+  love.graphics.ellipse("fill", cx, cy, ancho, 11)
+  love.graphics.setColor(1, 0.97, 0.6)
+  love.graphics.ellipse("fill", cx - ancho * 0.25, cy - 3, ancho * 0.3, 4)
+end
+
+--- El rayo: una cuña amarilla con brillo.
+local function rayo(c, t)
+  local cx, cy = c.x + c.w / 2, c.y + c.h / 2 + math.sin(t * 5) * 3
+  love.graphics.setColor(1, 0.95, 0.3, 0.3 + 0.15 * math.sin(t * 8))
+  love.graphics.circle("fill", cx, cy, 20)
+  love.graphics.setColor(0.15, 0.1, 0)
+  love.graphics.polygon("fill", cx + 2, cy - 16, cx - 12, cy + 2, cx - 1, cy + 2, cx - 5, cy + 16, cx + 12, cy - 4, cx + 1, cy - 4)
+  love.graphics.setColor(1, 0.9, 0.1)
+  love.graphics.polygon("fill", cx + 1, cy - 13, cx - 9, cy + 1, cx, cy + 1, cx - 3, cy + 12, cx + 9, cy - 3, cx + 1, cy - 3)
+end
+
+--- El HUD: barra superior en dos filas (nivel y viento arriba; vidas, monedas,
+--- barrido y rayo abajo), ayuda de teclas al pie y un cartel central en la meta o al
+--- quedarse sin vidas. Todo sobre fondo oscuro para leerse con cualquier cielo.
+local function hud(m)
+  local H = love.graphics.getHeight()
+  local j = m.jugador
+  love.graphics.setColor(0, 0, 0, 0.6)
+  love.graphics.rectangle("fill", 0, 0, 600, 64, 0)
+
+  love.graphics.setFont(fuente(15))
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.print(m.nombre or "", 14, 7)
+  love.graphics.setFont(fuente(12))
+
+  for i = 1, 3 do corazon(26 + (i - 1) * 28, 42, i <= (m.vidas or 0)) end
+
+  moneda({ x = 112, y = 34, w = 22, h = 22 }, 0.5)
+  love.graphics.setColor(1, 0.9, 0.3)
+  love.graphics.print(("%d/%d"):format(m:monedasNivel(), #(m.monedas or {})), 140, 35)
+  love.graphics.setColor(0.8, 0.8, 0.85)
+  love.graphics.print(("total %d"):format(m:monedasTotal()), 140, 49, 0, 0.8)
+
+  local lista = j.puedeBarrer and (j.espera or 0) <= 0
+  love.graphics.setColor(lista and 0.95 or 0.4, lista and 0.2 or 0.4, lista and 0.7 or 0.45)
+  love.graphics.rectangle("fill", 220, 52, 56, 4, 2)
+  love.graphics.setColor(1, 1, 1, lista and 1 or 0.45)
+  love.graphics.print("barrido", 220, 36)
+
+  if (j.poder or 0) > 0 then
+    love.graphics.setColor(1, 0.9, 0.1)
+    love.graphics.rectangle("fill", 290, 52, 50 * j.poder / 8, 4, 2)
+    love.graphics.print("rayo", 290, 36)
+  end
+  medidorViento(m)
+
+  love.graphics.setColor(1, 1, 1, 0.65)
+  love.graphics.print("flechas/A-D mover · espacio salta · X/Shift barrido · M sonido · R reinicia · E entrega · TAB panel",
+    14, H - 22)
+
+  if m.gano or m.perdio then
+    local ultimo = m.gano and m.nivel and m.nivel >= #require("src.niveles")
+    love.graphics.setColor(0, 0, 0, 0.55)
+    love.graphics.rectangle("fill", 0, 0, 600, H)
+    love.graphics.setColor(0.05, 0.05, 0.1, 0.9)
+    love.graphics.rectangle("fill", 70, H / 2 - 70, 460, 140, 12)
+    love.graphics.setColor(m.gano and 1 or 0.95, m.gano and 0.85 or 0.4, m.gano and 0.25 or 0.4)
+    love.graphics.setFont(fuente(30))
+    love.graphics.printf(m.gano and (ultimo and "¡Los completaste todos!" or "¡Meta alcanzada!") or "Sin vidas",
+      70, H / 2 - 52, 460, "center")
+    love.graphics.setFont(fuente(15))
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(
+      m.gano and (ultimo and "Pulsa R para empezar de nuevo" or "Pasando al siguiente nivel…")
+        or "Pulsa R para reintentar el nivel",
+      70, H / 2 + 4, 460, "center")
+    love.graphics.printf(("Monedas: %d/%d en este nivel · %d en total"):format(
+      m:monedasNivel(), #(m.monedas or {}), m:monedasTotal()), 70, H / 2 + 34, 460, "center")
+  end
+  love.graphics.setFont(fuente(12))
+end
+
 function pintar.mundo(m)
   fondo(m)
   local tema = m.tema or TEMA_BASE
@@ -119,6 +293,8 @@ function pintar.mundo(m)
   -- Los pinchos van antes que el suelo: los que están escondidos quedan tapados por él.
   for _, h in ipairs(m.peligros or {}) do pincho(h) end
 
+  -- Plataformas: relleno sólido con contorno oscuro y borde superior claro, para que
+  -- se separen del fondo y se vea por dónde se puede pisar.
   for _, p in ipairs(m.plataformas) do
     if p.obstaculo then
       love.graphics.setColor(0.78, 0.42, 0.28)
@@ -126,41 +302,25 @@ function pintar.mundo(m)
       color(tema.suelo)
     end
     love.graphics.rectangle("fill", p.x, p.y, p.w, p.h, 3)
-    love.graphics.setColor(1, 1, 1, 0.22)
+    love.graphics.setColor(1, 1, 1, 0.3)
     love.graphics.rectangle("fill", p.x, p.y, p.w, 4, 2)
+    love.graphics.setColor(0.05, 0.05, 0.1, 0.85)
+    love.graphics.setLineWidth(3)
+    love.graphics.rectangle("line", p.x, p.y, p.w, p.h, 3)
+    love.graphics.setLineWidth(1)
   end
 
   if m.meta then meta(m) end
-
-  local j = m.jugador
-  love.graphics.setColor(0.2, 0.45, 0.95)
-  love.graphics.rectangle("fill", j.x, j.y, j.w, j.h, 4)
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.rectangle("fill", j.x + j.w - 14, j.y + 8, 5, 6)
-  love.graphics.rectangle("fill", j.x + j.w - 22, j.y + 8, 5, 6)
+  local ahora = love.timer.getTime()
+  for _, c in ipairs(m.monedas or {}) do if not c.tomada then moneda(c, ahora) end end
+  for _, c in ipairs(m.rayos or {}) do if not c.tomada then rayo(c, ahora) end end
+  personaje(m)
+  marcaDeInicio(m)
 
   love.graphics.pop()
 
-  -- El HUD: sobre una franja oscura para que se lea con cualquier fondo.
-  love.graphics.setColor(0, 0, 0, 0.45)
-  love.graphics.rectangle("fill", 0, 0, 600, 56)
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.print(
-    "flechas o A/D · espacio salta · R reinicia · E entrega ya · TAB panel", 14, 8)
-  love.graphics.print(m.nombre or "", 14, 28)
-  for i = 1, 3 do corazon(430 + (i - 1) * 30, 36, i <= (m.vidas or 0)) end
-  if m.viento and m.viento ~= 0 then
-    love.graphics.setColor(0.7, 0.9, 1)
-    love.graphics.print("viento " .. (m.viento > 0 and ">>>" or "<<<"), 520, 28)
-  end
-
-  if m.gano or m.perdio then
-    love.graphics.setColor(0, 0, 0, 0.55)
-    love.graphics.rectangle("fill", 14, 68, 380, 30, 6)
-    love.graphics.setColor(m.gano and 1 or 0.95, m.gano and 0.85 or 0.45, m.gano and 0.25 or 0.4)
-    love.graphics.print(m.gano and "¡Meta alcanzada! R para el siguiente nivel"
-      or "Sin vidas. R para reintentar el nivel", 24, 76)
-  end
+  rachas(m)
+  hud(m)
   love.graphics.setColor(1, 1, 1)
 end
 
@@ -208,7 +368,7 @@ function pintar.requisitos(R, copiado)
       x + 14, y + 52, w - 28)
     -- La ayuda puede ocupar una línea o dos según el ancho de la ventana, así
     -- que se mide: con una altura fija, el primer requisito se montaba encima.
-    local ayuda = "1-9 copia uno · C todos · rueda baja · los tienes en REQUISITOS-RECIBIDOS.md"
+    local ayuda = "1-" .. #require("src.niveles") .. " nivel · resto de 1-9 copia · C todos · rueda baja · los tienes en REQUISITOS-RECIBIDOS.md"
     local fuente = love.graphics.getFont()
     local _, lineasAyuda = fuente:getWrap(ayuda, w - 28)
     love.graphics.setColor(0.45, 0.55, 0.7)

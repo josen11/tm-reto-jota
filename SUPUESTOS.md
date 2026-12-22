@@ -39,7 +39,35 @@ Formato libre; el contenido importa más que la forma.
   sin ventana y F5 lo recarga. Los datos son para 540 px de alto y el motor los ajusta.
 - **R-13 (niveles 2 y 3):** el enunciado solo pide tres niveles distintos; el contenido es decisión mía. Nivel 1:
   bloques y huecos. Nivel 2: pinchos que suben desde el suelo y se esconden. Nivel 3: columnas que bajan
-  desde arriba, pinchos, huecos de 90 px y viento (±80 px/s, cambia cada 2 s).
+  desde arriba, pinchos, huecos de 90 px y viento.
+- **Viento (petición mía, estilo Gunbound):** cambia de fuerza y sentido cada 3 s siguiendo una lista fija
+  (80, -60, 100, -40, 70, -100, 50, -80 px/s) en `src/niveles/nivel3.lua`. Es determinista y no aleatorio para
+  poder probarlo. Se anuncia con un medidor (flecha, fuerza y cuenta atrás) y rayas que cruzan la pantalla.
+- **Meta (petición mía):** al llegar se ve 1,5 s y pasa sola al siguiente nivel. Tras el 3 se queda en
+  pantalla y R vuelve a empezar. R también salta al siguiente nivel sin esperar.
+- **R-15:** renombré `src/motor.lua` a `src/mundo.lua` y `tests/motor_spec.lua` a `tests/mundo_spec.lua` (el
+  corredor se actualizó). En `main.lua` el módulo se llama `mundoJuego` porque `mundo` ya era la instancia.
+  Dejé sin tocar `application-jota/` (mi spec de postulación, que cita `src/motor.lua`): es un documento
+  histórico de lo que entregué antes del reto, no código. Quedan frases en prosa que dicen "el motor" (README, aquí).
+- **R-93 (teclas de nivel):** el requisito pide 1 a 9, pero esas teclas ya copiaban requisitos en `main.lua`. Se lo
+  pregunté al candidato: **1-3 saltan al nivel (solo existen 3) y 4-9 siguen copiando el requisito**; C copia todos.
+  Cambié el texto de ayuda del panel en consecuencia. Si se añaden niveles 4+, sus teclas pasan a ser de nivel y se
+  pierde la copia de esos números. Cambié dos líneas de `main.lua` (fuera del bloque de reloj/red).
+- **Barrido (petición mía, no de un R-xx):** tecla X o Shift. Impulso horizontal de 0,2 s (~130 px) hacia donde
+  mira, sin gravedad mientras dura; vale en suelo y en el aire, **uno por salto** (se recarga al pisar suelo, con
+  0,5 s de espera). Atraviesa el viento pero **no** protege de pinchos. "Movimiento vertical libre" no existe.
+- **Nivel 4 (petición mía):** huecos de 250 px; el salto solo cubre ~207, así que exige saltar y barrir en el aire
+  (un test comprueba que sin barrido es imposible y con él se completa). Teclas 1-4 saltan de nivel (R-93).
+- **Sonido (petición mía):** generado por código (sin ficheros ni dependencias): efectos de salto, barrido, vida,
+  nivel y una fanfarria al llegar a la meta, y una melodía de fondo distinta por nivel. Nuevo `src/sonido.lua`;
+  `main.lua` lo llama tras actualizar el mundo (el mundo solo anota sucesos en `mundo.eventos`). M silencia.
+  Sin dispositivo de audio se desactiva sin romper el juego. **No lo he oído**: solo comprobé que se genera.
+- **R-25 (monedas no se recuperan al morir):** FUERA por ahora. No hay monedas en el juego (R-10 no me llegó), así
+  que no hay nada que conservar o recuperar. Si llegan monedas, la regla sería: lo recogido se queda al perder vida.
+- **R-18 (leer de un vistazo):** el personaje pasa a magenta con doble borde y ojos que miran hacia donde anda
+  (único color así en pantalla); plataformas con contorno oscuro y borde superior claro; colinas pálidas para que
+  no compitan; los primeros 2 s del nivel un aro y la etiqueta "TÚ" señalan al jugador. Ajusté el contraste del
+  suelo en los niveles 2 y 3 tras mirar capturas renderizadas por mí.
 - **Vidas (petición mía, no de un R-xx):** 3 vidas; un pincho o caer por un hueco quita una y devuelve al inicio
   del nivel (sin checkpoint). Con 0 vidas el nivel se para y R lo repite con 3. Cada nivel empieza con 3 vidas.
   Tras ganar, R pasa al siguiente nivel; tras el 3 vuelve al 1.
@@ -54,6 +82,7 @@ más que entregarlo a medias.
 
 - (ejemplo) *R-70, multijugador a pantalla partida: no cabe en el tiempo que
   queda y tocaría el bucle entero. Prefiero entregar lo demás funcionando.*
+- R-25: monedas inexistentes en el juego; no hay mecánica que conservar al morir.
 - R-01: sin vidas, checkpoints ni enemigos móviles: el requisito no los pide.
 
 ## Lo que me dio la IA y no verifiqué

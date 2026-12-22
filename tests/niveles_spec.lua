@@ -73,34 +73,176 @@ return function (t)
     esperar(m.vidas == 2, "caer quita una vida, quedan " .. m.vidas)
   end)
 
-  t("ganar pasa al siguiente nivel y tras el último vuelve al primero", function (esperar)
+  t("ganar pasa solo al siguiente nivel; tras el último se queda en la meta", function (esperar)
     local m = mundo.nuevo()
     m.gano = true
-    m:reiniciar()
-    esperar(m.nivel == 2 and not m.gano, "tras ganar el 1 viene el 2")
-    m.nivel = #niveles
+    paso(m, 60)
+    esperar(m.nivel == 1 and m.gano, "durante la pausa se ve la meta, sigue en el 1")
+    paso(m, 60)
+    esperar(m.nivel == 2 and not m.gano and m.vidas == 3, "pasados 1,5 s carga el 2 con tres vidas")
     m.gano = true
     m:reiniciar()
-    esperar(m.nivel == 1, "tras el último vuelve al 1")
+    esperar(m.nivel == 3, "R también salta al siguiente")
+    m:irANivel(#niveles)
+    m.gano = true
+    paso(m, 180)
+    esperar(m.nivel == #niveles and m.gano, "tras el último nivel no pasa a ninguno")
+    m:reiniciar()
+    esperar(m.nivel == 1, "R tras el último vuelve al 1")
   end)
 
-  t("el viento empuja al personaje y cambia de dirección", function (esperar)
+  t("R-25: las monedas recogidas siguen recogidas al morir y el marcador no baja", function (esperar)
+    local m = mundo.nuevo(960, 540, 1)
+    esperar(#m.monedas == 3, "cada nivel tiene 3 monedas")
+    local c = m.monedas[1]
+    m.jugador.x, m.jugador.y = c.x, c.y
+    m:actualizar(1 / 60, {})
+    esperar(c.tomada and m:monedasNivel() == 1, "tocar una moneda la recoge")
+    m:perderVida()
+    esperar(c.tomada and m:monedasNivel() == 1 and m.vidas == 2,
+      "tras morir sigue recogida, el marcador no baja")
+    m.jugador.x, m.jugador.y = c.x, c.y
+    m:actualizar(1 / 60, {})
+    esperar(m:monedasNivel() == 1, "no se recoge dos veces")
+    local total = 0
+    for n = 1, #niveles do total = total + #mundo.nuevo(960, 540, n).monedas end
+    esperar(total == 3 * #niveles, "3 monedas por nivel")
+    m:reiniciar()
+    esperar(m:monedasNivel() == 0 and not m.monedas[1].tomada, "repetir el nivel las repone")
+  end)
+
+  t("el rayo hace al personaje más rápido y grande un rato, y se acaba", function (esperar)
+    local m = mundo.nuevo(960, 540, 1)
+    m.peligrosActivos = false
+    paso(m, 120)
+    local j = m.jugador
+    local w0, h0 = j.w, j.h
+    local r = m.rayos[1]
+    j.x, j.y = r.x, r.y
+    m:actualizar(1 / 60, {})
+    esperar(j.poder > 0, "recoger el rayo da poder")
+    m:actualizar(1 / 60, {})
+    esperar(j.w > w0 and j.h > h0, "crece")
+    local x0 = j.x
+    paso(m, 10, { derecha = true })
+    esperar(j.x - x0 > 10 * 260 / 60 * 1.2, "corre más rápido, avanzó " .. (j.x - x0))
+    paso(m, 60 * 9, {})
+    esperar(j.poder == 0 and j.w == w0 and j.h == h0, "tras ~8 s vuelve a su tamaño")
+  end)
+
+  t("el nivel 1 se completa con el rayo recogido por el camino", function (esperar)
+    local m = mundo.nuevo(960, 540, 1)
+    m.peligrosActivos = false
+    local rayoVisto = false
+    for _ = 1, 7200 do
+      m:actualizar(1 / 60, piloto(m))
+      if m.jugador.poder > 0 then rayoVisto = true end
+      if m.gano then break end
+    end
+    esperar(m.gano, "se completa")
+    esperar(rayoVisto, "el piloto pasó por el rayo y aun así llegó")
+  end)
+
+  t("el barrido impulsa en horizontal sin gravedad, una vez por salto", function (esperar)
+    local m = mundo.nuevo(960, 540, 1)
+    m.peligrosActivos = false
+    local j = m.jugador
+    paso(m, 120)
+    esperar(j.enSuelo, "apoyado")
+    local x0 = j.x
+    paso(m, 12, { barrido = true })
+    esperar(j.x - x0 > 100, "barre unos 130 px, avanzó " .. (j.x - x0))
+    paso(m, 60, {})
+    -- Salta y barre en el aire: la altura no cae durante el barrido.
+    m:actualizar(1 / 60, { saltar = true })
+    paso(m, 10, {})
+    local y1 = j.y
+    paso(m, 3, { barrido = true })
+    esperar(math.abs(j.y - y1) < 1, "sin gravedad durante el barrido")
+    paso(m, 20, { barrido = true })
+    local barridos = 0
+    for _, e in ipairs(m.eventos) do if e == "barrido" then barridos = barridos + 1 end end
+    esperar(barridos == 2, "un barrido en suelo y otro en el aire, no más: " .. barridos)
+  end)
+
+  t("el nivel 4 no se puede pasar sin barrido pero sí con él", function (esperar)
+    local function correr(sin)
+      local m = mundo.nuevo(960, 540, 4)
+      m.peligrosActivos = false
+      for _ = 1, 7200 do
+        m:actualizar(1 / 60, piloto(m, sin))
+        if m.gano then return true end
+      end
+      return false
+    end
+    esperar(correr(false), "con barrido se completa")
+    esperar(not correr(true), "sin barrido los huecos de 250 px son imposibles")
+  end)
+
+  t("el mundo anota sucesos para el sonido y no crece sin límite", function (esperar)
+    local m = mundo.nuevo()
+    m.eventos = {}
+    m:actualizar(1 / 60, {})
+    paso(m, 120, {})
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.eventos[#m.eventos] == "salto", "saltar anota salto")
+    m:perderVida()
+    esperar(m.eventos[#m.eventos] == "vida", "perder vida anota vida")
+    for _ = 1, 100 do m:emitir("x") end
+    esperar(#m.eventos <= 32, "la lista tiene tope")
+  end)
+
+  t("el viento cambia de fuerza y sentido cada 3 s y se anuncia", function (esperar)
+    local cfg = { cambio = 3, valores = { 80, -60, 100 } }
+    local v0, r0 = mundo.vientoEn(cfg, 0)
+    local v1 = mundo.vientoEn(cfg, 3.01)
+    local v3, r3 = mundo.vientoEn(cfg, 8.5)
+    esperar(v0 == 80 and v1 == -60 and v3 == 100, "sigue la lista: " .. v0 .. ", " .. v1 .. ", " .. v3)
+    esperar(r0 == 3 and r3 > 0.4 and r3 < 0.6, "cuenta atrás hasta el próximo cambio")
+    esperar(mundo.vientoEn(cfg, 9.1) == 80, "al acabar la lista da la vuelta")
+    esperar(mundo.vientoEn(nil, 5) == 0, "sin viento en los niveles que no lo definen")
+
     local m = mundo.nuevo(960, 540, 3)
     m.peligrosActivos = false
-    local x0 = m.jugador.x
-    paso(m, 200)
+    esperar(m.viento ~= 0, "el nivel 3 empieza ya con viento")
     local a = m.viento
-    esperar(a ~= 0, "hay viento")
-    local visto = false
+    local cambio = false
     for _ = 1, 400 do
       m:actualizar(1 / 60, {})
-      if m.viento == -a then visto = true; break end
+      if m.viento ~= a then cambio = true; break end
     end
-    esperar(visto, "el viento acaba soplando al otro lado")
+    esperar(cambio and m.t > 2.9 and m.t < 3.2, "cambia hacia los 3 s, fue en " .. m.t)
     esperar(mundo.nuevo(960, 540, 1).viento == 0, "sin viento en el nivel 1")
   end)
 
-  t("pintar dibuja los tres niveles, y la meta y las vidas, sin error", function (esperar)
+  t("las teclas de nivel saltan al nivel pedido y rechazan los que no existen", function (esperar)
+    local m = mundo.nuevo()
+    m:perderVida()
+    for n = 1, #niveles do
+      esperar(m:irANivel(n) and m.nivel == n and m.vidas == 3, "salta al nivel " .. n .. " con tres vidas")
+    end
+    local antes = m.nivel
+    esperar(not m:irANivel(#niveles + 1) and not m:irANivel(0) and m.nivel == antes,
+      "un nivel que no existe no cambia nada")
+  end)
+
+  t("el personaje mira hacia donde anda y mantiene la última dirección", function (esperar)
+    local m = mundo.nuevo()
+    esperar(m.jugador.mirando == 1, "empieza mirando a la derecha")
+    paso(m, 5, { izquierda = true })
+    esperar(m.jugador.mirando == -1, "a la izquierda mira a la izquierda")
+    paso(m, 5, {})
+    esperar(m.jugador.mirando == -1, "parado conserva la dirección")
+    paso(m, 5, { derecha = true })
+    esperar(m.jugador.mirando == 1, "a la derecha mira a la derecha")
+  end)
+
+  t("el sonido genera efectos y música para cada nivel sin error", function (esperar)
+    local ok, err = pcall(require("src.sonido").comprobar)
+    esperar(ok, tostring(err))
+  end)
+
+  t("pintar dibuja los niveles, la meta y las vidas, sin error", function (esperar)
     if not (love and love.graphics and love.graphics.newCanvas) then return end
     local ok, lienzo = pcall(love.graphics.newCanvas, 960, 540)
     if not ok then return end

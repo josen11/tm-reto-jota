@@ -7,4 +7,5 @@ return {
   require("src.niveles.nivel1"),
   require("src.niveles.nivel2"),
   require("src.niveles.nivel3"),
+  require("src.niveles.nivel4"),
 }

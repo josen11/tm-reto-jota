@@ -32,3 +32,15 @@ Ahora mismo cuesta distinguir dónde está el jugador y dónde las plataformas. 
 *llegó en el minuto 16 · chore*
 
 Para probar rápido, que las teclas 1 a 9 salten directamente a ese nivel.
+
+## [R-25] Las monedas no se recuperan al morir
+
+*llegó en el minuto 20 · feature*
+
+Si mueres, reapareces al inicio pero las monedas que ya recogiste siguen recogidas. El marcador no baja.
+
+## [R-82] Un solo nivel, al final
+
+*llegó en el minuto 24 · chore*
+
+Déjalo con un nivel. Tres se nos va de las manos para la demo del lunes.

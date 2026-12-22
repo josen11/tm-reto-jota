@@ -19,13 +19,34 @@ local VELOCIDAD = 260      -- px/s en horizontal
 local IMPULSO = 620        -- px/s al saltar
 local VIDAS = 3
 local ALTO_REF = 540       -- el alto para el que están escritos los niveles
+local PAUSA_META = 1.5     -- segundos que se ve la meta antes de pasar de nivel
+local VEL_BARRIDO = 650    -- px/s durante el barrido
+local DUR_BARRIDO = 0.2    -- s que dura; recorre ~130 px
+local ESPERA_BARRIDO = 0.5 -- s hasta poder repetirlo, y solo tras volver a pisar suelo
+local ANCHO, ALTO = 28, 36 -- tamaño normal del personaje
+local PODER_DUR = 8        -- s que dura el rayo
+local PODER_VEL = 1.35     -- multiplica la velocidad con el rayo
+local PODER_TAM = 1.25     -- y el tamaño
+local RADIO_ITEM = 11      -- las monedas y los rayos son cajas de 22 px
+
+--- Anota un suceso (salto, barrido, vida, meta, nivel) para quien quiera oírlo.
+--- El mundo no suena: `src/sonido.lua` lee y vacía esta lista.
+function mundo:emitir(evento)
+  local e = self.eventos
+  if #e < 32 then e[#e + 1] = evento end
+end
 
 --- Un mundo nuevo, con el nivel `nivel` (el 1 por defecto) leído de `src/niveles/`.
 --- `ancho` y `alto` son los de la vista; el mundo es más largo (`anchoMundo`).
 function mundo.nuevo(ancho, alto, nivel)
   local m = setmetatable({}, mundo)
   m.ancho, m.alto = ancho or 960, alto or 540
-  m.jugador = { x = 80, y = 100, vx = 0, vy = 0, w = 28, h = 36, enSuelo = false }
+  m.eventos = {}
+  -- Lo que llevas recogido por nivel y las veces que has muerto; sobreviven a morir
+  -- (R-25) y solo se reinician al repetir el nivel.
+  m.hist, m.muertes = {}, 0
+  m.jugador = { x = 80, y = 100, vx = 0, vy = 0, w = ANCHO, h = ALTO, enSuelo = false, mirando = 1,
+                barrido = 0, espera = 0, puedeBarrer = true, poder = 0, grande = false }
   -- Los pinchos hacen daño; los tests lo apagan para comprobar solo el recorrido.
   m.peligrosActivos = true
   m:cargarNivel(nivel or 1)
@@ -51,13 +72,23 @@ function mundo:cargarNivel(n)
       { x = p.x, y0 = p.y + dy, y = p.y + dy, w = p.w, h = p.h, mueve = p.mueve }
   end
   self.meta = { x = d.meta.x, y = d.meta.y + dy, w = d.meta.w, h = d.meta.h }
-  self.vientoCfg, self.viento = d.viento, 0
+  self.monedas, self.rayos = {}, {}
+  for _, c in ipairs(d.monedas or {}) do
+    self.monedas[#self.monedas + 1] = { x = c.x - RADIO_ITEM, y = c.y + dy - RADIO_ITEM, w = 2 * RADIO_ITEM, h = 2 * RADIO_ITEM, tomada = false }
+  end
+  for _, c in ipairs(d.rayos or {}) do
+    self.rayos[#self.rayos + 1] = { x = c.x - RADIO_ITEM, y = c.y + dy - RADIO_ITEM, w = 2 * RADIO_ITEM, h = 2 * RADIO_ITEM, tomada = false }
+  end
+  self.hist[n] = 0
+  self.vientoCfg = d.viento
   self.inicio = { x = d.inicio.x, y = d.inicio.y + dy }
 
-  self.t = 0
+  self.t, self.tgano = 0, 0
+  self.viento, self.vientoRestante = self.vientoEn(self.vientoCfg, 0)
   self.vidas = VIDAS
   self.gano, self.perdio = false, false
   self:recolocar()
+  self:emitir("nivel")
 end
 
 local function solapan(a, b)
@@ -77,10 +108,13 @@ local function desplazamiento(mueve, t)
   return mueve.amp * (1 - math.cos(2 * math.pi * ciclo)) / 2
 end
 
---- El viento de este instante: `fuerza` hacia un lado y luego hacia el otro.
-local function vientoEn(cfg, t)
-  if not cfg then return 0 end
-  return math.sin(2 * math.pi * t / cfg.periodo) >= 0 and cfg.fuerza or -cfg.fuerza
+--- El viento de este instante y los segundos que faltan para que cambie. Como en
+--- Gunbound: cada `cambio` segundos pasa al siguiente valor de la lista (fuerza y
+--- sentido), y al acabar la lista da la vuelta. Es determinista, así que se prueba.
+function mundo.vientoEn(cfg, t)
+  if not cfg then return 0, 0 end
+  local i = math.floor(t / cfg.cambio)
+  return cfg.valores[i % #cfg.valores + 1], cfg.cambio - (t - i * cfg.cambio)
 end
 
 --- Lo que de verdad hiere: un poco menos que el dibujo, para no castigar por rozar.
@@ -91,40 +125,86 @@ end
 function mundo:recolocar()
   local j = self.jugador
   j.x, j.y, j.vx, j.vy, j.enSuelo = self.inicio.x, self.inicio.y, 0, 0, false
+  j.barrido, j.espera, j.puedeBarrer = 0, 0, true
+  j.poder, j.grande, j.w, j.h = 0, false, ANCHO, ALTO
   seguir(self)
 end
 
+--- Monedas recogidas en el nivel actual y en total (no bajan al morir).
+function mundo:monedasNivel() return self.hist[self.nivel] or 0 end
+function mundo:monedasTotal()
+  local s = 0
+  for _, n in pairs(self.hist) do s = s + n end
+  return s
+end
+
 --- Quita una vida y devuelve al personaje al inicio; sin vidas, el nivel se para.
+--- Las monedas ya recogidas se quedan recogidas.
 function mundo:perderVida()
   self.vidas = self.vidas - 1
+  self.muertes = self.muertes + 1
   if self.vidas <= 0 then self.perdio = true end
+  self:emitir("vida")
   self:recolocar()
 end
 
---- Un paso de simulación. `entrada` es { izquierda, derecha, saltar }.
+--- Un paso de simulación. `entrada` es { izquierda, derecha, saltar, barrido }.
 function mundo:actualizar(dt, entrada)
   local j = self.jugador
   entrada = entrada or {}
 
-  -- Con la meta alcanzada o sin vidas el nivel queda parado hasta pulsar R.
-  if self.gano or self.perdio then return self end
+  -- Con la meta alcanzada se ve un momento y se pasa al siguiente nivel; tras el
+  -- último, o sin vidas, el nivel queda parado hasta pulsar R.
+  if self.gano then
+    self.tgano = self.tgano + dt
+    if self.tgano >= PAUSA_META and self.nivel < #niveles then self:cargarNivel(self.nivel + 1) end
+    return self
+  end
+  if self.perdio then return self end
 
   self.t = self.t + dt
-  self.viento = vientoEn(self.vientoCfg, self.t)
+  self.viento, self.vientoRestante = self.vientoEn(self.vientoCfg, self.t)
   for _, h in ipairs(self.peligros) do
     h.y = h.y0 + desplazamiento(h.mueve, self.t)
   end
 
+  -- El rayo: más rápido y más grande mientras dura. Al crecer o encoger se
+  -- conservan los pies, para no hundirse en el suelo.
+  j.poder = math.max(0, j.poder - dt)
+  local grande = j.poder > 0
+  if grande ~= j.grande then
+    local h0 = j.h
+    j.grande = grande
+    j.w, j.h = ANCHO * (grande and PODER_TAM or 1), ALTO * (grande and PODER_TAM or 1)
+    j.y = j.y + h0 - j.h
+  end
+  local k = grande and PODER_VEL or 1
+
   j.vx = 0
-  if entrada.izquierda then j.vx = -VELOCIDAD end
-  if entrada.derecha then j.vx = VELOCIDAD end
+  if entrada.izquierda then j.vx = -VELOCIDAD * k; j.mirando = -1 end
+  if entrada.derecha then j.vx = VELOCIDAD * k; j.mirando = 1 end
   j.vx = j.vx + self.viento
   if entrada.saltar and j.enSuelo then
     j.vy = -IMPULSO
     j.enSuelo = false
+    self:emitir("salto")
   end
 
-  j.vy = j.vy + GRAVEDAD * dt
+  -- Barrido: un impulso horizontal corto hacia donde mira, sin gravedad mientras
+  -- dura. Se recarga al pisar suelo, así que es uno por salto.
+  if j.enSuelo and j.espera <= 0 then j.puedeBarrer = true end
+  j.espera = math.max(0, j.espera - dt)
+  if entrada.barrido and j.puedeBarrer and j.barrido <= 0 then
+    j.barrido, j.puedeBarrer, j.espera = DUR_BARRIDO, false, ESPERA_BARRIDO
+    self:emitir("barrido")
+  end
+  if j.barrido > 0 then
+    j.barrido = j.barrido - dt
+    j.vx = j.mirando * VEL_BARRIDO + self.viento
+    j.vy = 0
+  else
+    j.vy = j.vy + GRAVEDAD * dt
+  end
 
   -- Se mueve un eje cada vez: así una colisión en X no se come la de Y, que es
   -- de donde salen los bugs de atravesar esquinas.
@@ -162,10 +242,32 @@ function mundo:actualizar(dt, entrada)
     end
   end
 
-  if solapan(j, self.meta) then self.gano = true end
+  -- Monedas y rayos: se recogen al tocarlos.
+  for _, c in ipairs(self.monedas) do
+    if not c.tomada and solapan(j, c) then
+      c.tomada = true
+      self.hist[self.nivel] = (self.hist[self.nivel] or 0) + 1
+      self:emitir("moneda")
+    end
+  end
+  for _, c in ipairs(self.rayos) do
+    if not c.tomada and solapan(j, c) then
+      c.tomada, j.poder = true, PODER_DUR
+      self:emitir("rayo")
+    end
+  end
+
+  if solapan(j, self.meta) then self.gano = true; self:emitir("meta") end
   seguir(self)
 
   return self
+end
+
+--- Salta directamente al nivel `n` (con sus tres vidas). Devuelve false si no existe.
+function mundo:irANivel(n)
+  if not niveles[n] then return false end
+  self:cargarNivel(n)
+  return true
 end
 
 --- R: reinicia el nivel con las tres vidas. Tras ganar, pasa al siguiente (y

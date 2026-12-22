@@ -4,13 +4,13 @@ return {
   nombre = "Nivel 3 · Tormenta de noche",
   anchoMundo = 3400,
   inicio = { x = 80, y = 100 },
-  -- `fuerza` en px/s sumados a la velocidad; cambia de sentido cada medio `periodo`.
-  viento = { fuerza = 80, periodo = 4 },
+  -- Gunbound: el viento cambia de fuerza y sentido cada 3 s siguiendo esta lista (px/s).
+  viento = { cambio = 3, valores = { 80, -60, 100, -40, 70, -100, 50, -80 } },
   tema = {
     cielo = { { 0.07, 0.08, 0.2 }, { 0.25, 0.22, 0.45 } },
     sol = { 0.92, 0.94, 1.0 },
     colinas = { 0.16, 0.18, 0.32 },
-    suelo = { 0.22, 0.24, 0.36 },
+    suelo = { 0.36, 0.4, 0.62 },
     nubes = true,
     estrellas = true,
   },
@@ -35,5 +35,7 @@ return {
     { x = 2900, y = 500, w = 40, h = 70, mueve = { amp = -70, periodo = 1.8, fase = 0 } },
     { x = 3020, y = -60, w = 40, h = 430, mueve = { amp = 130, periodo = 2.2, fase = 0.5 } },
   },
+  monedas = { { x = 865, y = 400 }, { x = 1960, y = 370 }, { x = 2545, y = 400 } },
+  rayos = { { x = 1600, y = 468 } },
   meta = { x = 3250, y = 410, w = 36, h = 90 },
 }

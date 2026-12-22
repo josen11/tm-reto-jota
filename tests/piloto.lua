@@ -1,8 +1,9 @@
 --[[
   Un piloto automático para las pruebas: corre a la derecha y salta ante un
-  bloque o un hueco. Sirve para comprobar que un nivel se puede completar.
+  bloque o un hueco; si el hueco es demasiado grande para el salto, barre en el aire.
+  Sirve para comprobar que un nivel se puede completar. `sinBarrido` lo desactiva.
 ]]
-return function (m)
+return function (m, sinBarrido)
   local j = m.jugador
   local function sueloEn(x)
     for _, p in ipairs(m.plataformas) do
@@ -17,5 +18,10 @@ return function (m)
     end
     return not sueloEn(frente + 12)
   end
-  return { derecha = true, saltar = j.enSuelo and peligro() }
+  local aire = not j.enSuelo and j.vy > -50 and not sueloEn(j.x + j.w + 12)
+  return {
+    derecha = true,
+    saltar = j.enSuelo and peligro(),
+    barrido = not sinBarrido and aire,
+  }
 end

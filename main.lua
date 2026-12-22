@@ -18,6 +18,7 @@ local pintar = require("src.pintar")
 local requisitos = require("src.requisitos")
 local decision = require("src.decision")
 local plan = require("src.plan")
+local sonido = require("src.sonido")
 
 -- Cámbialo si te damos otra: es el endpoint del goteo.
 local ENDPOINT = os.getenv("TM_ENDPOINT") or
@@ -149,7 +150,9 @@ function love.update(dt)
       izquierda = love.keyboard.isDown("left", "a"),
       derecha = love.keyboard.isDown("right", "d"),
       saltar = love.keyboard.isDown("space", "up", "w"),
+      barrido = love.keyboard.isDown("x", "lshift", "rshift"),
     })
+    sonido.procesar(mundo)
   end)
   if not ok then fallo = tostring(err) end
 end
@@ -193,6 +196,7 @@ function love.keypressed(tecla)
   if decision.teclado(tecla, requisitos) then return end
   decision.cerrarAviso(requisitos)
   if tecla == "tab" then panel = not panel end
+  if tecla == "m" then sonido.silenciar() end
   -- Terminar antes es un resultado, no una rendición: quien ya tiene lo suyo
   -- acabado y probado no gana nada mirando el reloj.
   if tecla == "e" then decision.terminarYa(requisitos) end
@@ -201,7 +205,15 @@ function love.keypressed(tecla)
   -- lienzo no se pueden seleccionar con el ratón. Cada número copia el suyo;
   -- C los copia todos, para cuando quieras el panorama completo.
   local n = tonumber(tecla)
-  if n and n >= 1 and n <= 9 then
+  -- R-93: las teclas de los niveles que existen (1-3) saltan a ese nivel; las demás siguen copiando.
+  local irA = false
+  if n then
+    local ok, r = pcall(function () return mundo:irANivel(n) end)
+    irA = ok and r
+  end
+  if irA then
+    fallo = nil
+  elseif n and n >= 1 and n <= 9 then
     local texto = requisitos.comoTexto(n)
     if texto ~= "" then
       love.system.setClipboardText(texto)
