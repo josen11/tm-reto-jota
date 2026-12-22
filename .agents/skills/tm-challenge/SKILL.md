@@ -45,6 +45,31 @@ entre tandas.
 - Revisa `.tm-run`: si existe, `love .` **reanuda** una partida ya abierta en vez de abrir otra.
 - Practica el bucle de abajo con `demo/requisitos-demo.md`. No cuenta.
 
+#### Go / no-go final (antes de que la persona abra la partida)
+
+Responde con esta tabla y espera el "go" de la persona. Es lo último que hace el agente antes del reto.
+
+| Comprobación | Cómo | Esperado |
+|---|---|---|
+| Margen de tiempo | Hora actual (Lima, UTC-5) frente al cierre del correo (**lun 21-dic 23:59**) | Abrir con ≥ **50 min** de margen: sellar plan (sin reloj) + 30 + 10 de prórroga + entrega. Con menos, avisar y decidir si se arranca |
+| Suite | `lovec.exe . --test` | 0 fallos |
+| Árbol de trabajo | `git status --short` | Limpio, salvo cambios ajenos que la persona reconozca |
+| `.tm-run` | `Test-Path .tm-run` | `False` (partida nueva y plan sellado). Si es `True`, se reanuda otra: preguntar |
+| Remoto | `git remote -v` | Solo `origin` = repo propio (`josen11/tm-reto-jota`), nunca `Tailor-Mind/…` |
+| Red y `curl` | `curl.exe --version` | Responde |
+| Clave y correo | Los tiene la persona (correo del reto). **No se escriben en el repo ni en el chat**; correo sin `+` | OK |
+| Sesión | Esta misma conversación se exporta a `chat.md` al terminar; si es una sesión nueva, así se indica | OK |
+
+Comando que ejecuta **la persona** (el agente no lo lanza). Se abre primero el plan, sin reloj; el reloj arranca al sellar:
+
+```powershell
+& 'C:\Program Files\LOVE\love.exe' . --run TU@CORREO --clave TU_CLAVE
+```
+
+Si algo falla con el servidor o la clave: `billy@tailormind.io` la reenvía. Si el panel se cae durante la prueba,
+el reloj sigue en el servidor: usa la sección "Servidor sin bash" de [delivery](references/delivery.md#servidor-sin-bash)
+(`estado` y `decidir`, con el `run` de la primera línea de `.tm-run`).
+
 ### 1 · Plan (no gasta tiempo; el reloj arranca al sellar)
 
 La pantalla del plan pide 6 filas y una línea libre (≤160 caracteres). Es **de la

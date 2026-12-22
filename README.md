@@ -72,7 +72,7 @@ decisión o un atropello — y si está dicha.
 ## Los 30 minutos, y la decisión
 
 ```
-love . --run TU@CORREO
+love . --run TU@CORREO --clave TUCLAVE
 ```
 
 Eso abre tu partida. A partir de ahí:

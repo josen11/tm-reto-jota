@@ -5,19 +5,39 @@ local pintar = {}
 function pintar.mundo(m)
   love.graphics.clear(0.07, 0.08, 0.11)
 
-  love.graphics.setColor(0.18, 0.21, 0.27)
+  -- Todo lo del mundo se dibuja desplazado por la cámara; el texto de ayuda no.
+  love.graphics.push()
+  love.graphics.translate(-math.floor(m.camaraX or 0), 0)
+
   for _, p in ipairs(m.plataformas) do
+    if p.obstaculo then
+      love.graphics.setColor(0.75, 0.38, 0.3)
+    else
+      love.graphics.setColor(0.18, 0.21, 0.27)
+    end
     love.graphics.rectangle("fill", p.x, p.y, p.w, p.h, 3)
+  end
+
+  if m.meta then
+    love.graphics.setColor(0.95, 0.8, 0.25)
+    love.graphics.rectangle("fill", m.meta.x, m.meta.y, m.meta.w, m.meta.h, 3)
   end
 
   local j = m.jugador
   love.graphics.setColor(0.31, 0.61, 0.98)
   love.graphics.rectangle("fill", j.x, j.y, j.w, j.h, 4)
 
+  love.graphics.pop()
+
   love.graphics.setColor(0.55, 0.6, 0.7)
   love.graphics.print(
     "flechas o A/D · espacio salta · R reinicia · C copia · E entrega ya · " ..
     "F5 recarga tu código · TAB esconde el panel", 14, 12)
+
+  if m.gano then
+    love.graphics.setColor(0.95, 0.8, 0.25)
+    love.graphics.print("¡Meta alcanzada! R para volver a empezar", 14, 34)
+  end
   love.graphics.setColor(1, 1, 1)
 end
 

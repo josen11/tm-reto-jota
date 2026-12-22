@@ -25,6 +25,15 @@ Formato libre; el contenido importa más que la forma.
   lo hago público al entregar, tras revisar `chat.md` por secretos. Mando la URL por formulario o correo.
   Incluyo a propósito `.agents/` y `application-jota/` (mi contexto técnico previo y los hallazgos) para que se vea
   cómo extendí el armazón con IA, como prueba de cómo la uso en mi desarrollo. No son parte del juego.
+- **R-01:** el armazón ya cumplía lo pedido (corre, salta, suelo y dos plataformas, no atraviesa nada).
+  Pedí además, como ampliación mía, que el personaje avance por un mundo más largo con cámara,
+  más obstáculos y una meta. "No se sale de la pantalla" lo interpreto como "no se sale del mundo":
+  los límites son los del mundo (3300 px) y la cámara lo sigue por la izquierda de la vista, porque el
+  panel de requisitos tapa la derecha.
+- **R-01 (nivel):** obstáculos = 5 bloques (≤ 80 px, alcanzables con el salto de ~107 px) y 2 huecos de
+  140 px en el suelo (el salto cubre ~179 px). Caer en un hueco devuelve al inicio, como ya hacía el motor;
+  no añadí vidas ni checkpoints porque nadie los pidió. Al tocar la meta el nivel se para hasta pulsar R.
+  Tocar un bloque de lado frena, no mata.
 
 ## Lo que dejé fuera, y por qué
 
@@ -33,8 +42,12 @@ más que entregarlo a medias.
 
 - (ejemplo) *R-70, multijugador a pantalla partida: no cabe en el tiempo que
   queda y tocaría el bucle entero. Prefiero entregar lo demás funcionando.*
+- R-01: sin vidas, checkpoints ni enemigos móviles: el requisito no los pide.
 
 ## Lo que me dio la IA y no verifiqué
 
 Si algo salió del modelo y no lo comprobaste, dilo aquí. **No resta.** Lo que no
 sobrevive es entregarlo como propio sin haberlo mirado.
+
+- R-01: la alcanzabilidad del nivel la comprueba un piloto automático en `tests/motor_spec.lua`; **falta que
+  yo lo juegue a mano** (sensación del salto en los huecos y la cámara) antes de darlo por probado.

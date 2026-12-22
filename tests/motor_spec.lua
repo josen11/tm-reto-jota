@@ -78,4 +78,79 @@ return function (t)
     end
     esperar(llego, "un salto hacia la derecha tendría que dejarlo encima")
   end)
+
+  -- Un piloto automático mínimo: corre a la derecha y salta ante un bloque o un hueco.
+  local function piloto(m)
+    local j = m.jugador
+    local function sueloEn(x)
+      for _, p in ipairs(m.plataformas) do
+        if not p.obstaculo and x >= p.x and x <= p.x + p.w and p.y >= m.alto - 40 then return true end
+      end
+      return false
+    end
+    local function peligro()
+      local frente = j.x + j.w
+      for _, p in ipairs(m.plataformas) do
+        if p.obstaculo and p.x - frente >= 0 and p.x - frente < 70 then return true end
+      end
+      return not sueloEn(frente + 12)
+    end
+    return { derecha = true, saltar = j.enSuelo and peligro() }
+  end
+
+  t("la cámara sigue al personaje sin pasarse del borde izquierdo", function (esperar)
+    local m = motor.nuevo()
+    m:actualizar(1 / 60, {})
+    esperar(m.camaraX == 0, "al inicio la cámara está en 0, está en " .. m.camaraX)
+    m.jugador.x = 1500
+    m:actualizar(1 / 60, {})
+    esperar(m.camaraX > 0 and m.jugador.x - m.camaraX < m.ancho * 0.5,
+      "con el personaje lejos, la cámara lo mantiene en la parte izquierda de la vista")
+  end)
+
+  t("un bloque del camino lo frena si no se salta", function (esperar)
+    local m = motor.nuevo()
+    local bloque
+    for _, p in ipairs(m.plataformas) do
+      if p.obstaculo then bloque = p; break end
+    end
+    esperar(bloque ~= nil, "el nivel tiene obstáculos")
+    for _ = 1, 600 do m:actualizar(1 / 60, { derecha = true }) end
+    esperar(m.jugador.x + m.jugador.w <= bloque.x + 0.5, "el primer bloque no se atraviesa")
+  end)
+
+  t("caer en un hueco del suelo devuelve al inicio", function (esperar)
+    local m = motor.nuevo()
+    local j = m.jugador
+    -- Justo antes del primer hueco, sin saltar: tiene que caerse.
+    local hueco
+    for _, p in ipairs(m.plataformas) do
+      if not p.obstaculo and p.y >= m.alto - 40 and p.x > 0 then hueco = p.x; break end
+    end
+    j.x, j.y = hueco - 200, m.alto - 40 - j.h
+    for _ = 1, 600 do
+      m:actualizar(1 / 60, { derecha = true })
+      if j.x == m.inicio.x and j.y == m.inicio.y then break end
+    end
+    esperar(j.x == m.inicio.x and j.y == m.inicio.y, "al caer al hueco vuelve al inicio")
+  end)
+
+  t("el nivel se puede completar y se llega a la meta", function (esperar)
+    local m = motor.nuevo()
+    esperar(not m.gano, "empieza sin haber ganado")
+    for _ = 1, 3600 do
+      m:actualizar(1 / 60, piloto(m))
+      if m.gano then break end
+    end
+    esperar(m.gano, "el piloto debería llegar a la meta, quedó en x=" .. math.floor(m.jugador.x))
+    m:reiniciar()
+    esperar(not m.gano, "reiniciar borra la victoria")
+  end)
+
+  t("no se sale por el final del mundo", function (esperar)
+    local m = motor.nuevo()
+    m.jugador.x = m.anchoMundo - 10
+    for _ = 1, 60 do m:actualizar(1 / 60, { derecha = true }) end
+    esperar(m.jugador.x + m.jugador.w <= m.anchoMundo, "se queda dentro del mundo")
+  end)
 end
