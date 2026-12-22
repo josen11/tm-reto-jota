@@ -78,7 +78,9 @@ Formato libre; el contenido importa más que la forma.
   vez. Decisión del candidato: la rama `feat/application-jota` se queda con los 4 niveles (cumple R-13) y se crea
   la rama `demo-level-1` con solo el nivel 1 para la demo del lunes (cumple R-82), donde seguirá puliendo. La
   arquitectura de datos de R-13 (un fichero por nivel + `src/niveles.lua`) se mantiene en ambas: el recorte es una
-  línea de la lista. Qué rama se entrega la decide el candidato; queda dicho aquí.
+  línea de la lista. **Estado final: la rama `demo-level-1` no llegó a crearse** por falta de tiempo; se entrega solo
+  `feat/application-jota` con 3 niveles, así que cumple R-13 y **no cumple R-82**. Pasar a un solo nivel es
+  dejar `require("src.niveles.nivel1")` en `src/niveles.lua` (y ajustar los tests que cuentan niveles).
 - **Niveles 5-9, nivel 10 oculto (jefe) e historia pixelada:** ver "Lo que dejé fuera".
 - **Alcance (decisión del candidato):** hoy el juego llega **hasta el nivel 3**. `nivel4.lua` (que exige el
   barrido) queda como prototipo fuera de `src/niveles.lua`, con su prueba; el barrido sigue habilitado. Niveles 4-9
@@ -128,3 +130,14 @@ sobrevive es entregarlo como propio sin haberlo mirado.
 - R-13: el piloto comprueba que los 3 niveles se pueden completar **con los pinchos apagados** (con el viento
   encendido). El tiempo de los pinchos (¿es justo?) y el dibujo (fondo, estrella, corazones) los probé solo
   con un test de que no revienta, no mirándolos. **Falta jugarlos a mano.** F5 devuelve al nivel 1.
+- Final: el sonido, el barrido con doble toque, el rayo (inmunidad a pinchos) y los pinchos de los niveles 2 y 3 se
+  probaron con pruebas automáticas y capturas renderizadas, **no jugando**. El candidato jugó parte del juego (por
+  eso salió la queja de cómo se barría, que se corrigió con el doble toque y los consejos en pantalla).
+- Decisión del minuto 30: se eligió "seguir" (10 minutos más). Pudo ser una pulsación de la tecla 2 pensando que
+  cambiaba de nivel; el motivo escrito fue "Testeando el proyecto final con las mejoras extras que le puse".
+- La IA escribió casi todo el código, las pruebas, la documentación y el skill `.agents/skills/tm-challenge`; el
+  candidato dirigió, decidió y revisó los resultados. Las puertas de arquitectura (renombrado R-15, teclas R-93,
+  `src/sonido.lua`) se plantearon antes de hacerlas o se avisaron en el mensaje de commit.
+- `chat.md` es una exportación del log de la sesión: mensajes completos, una línea por herramienta (sin su salida),
+  con la clave del reto y los correos tachados como `[CLAVE-OCULTA]` y `[CORREO-OCULTO]` (el repo es público). La
+  sesión empezó **antes** de abrir la partida (preparación, sin reloj) y sigue durante el reto.
