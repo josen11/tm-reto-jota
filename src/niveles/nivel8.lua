@@ -1,0 +1,31 @@
+return {
+  nombre = "Nivel 8 · Cuevas de cristal",
+  consejo = "Los cristales rojos hacen dano. El rayo te protege mientras brilla",
+  consejoHasta = 12,
+  anchoMundo = 3700,
+  inicio = { x = 80, y = 100 },
+  tema = {
+    cielo = { { 0.1, 0.03, 0.22 }, { 0.3, 0.14, 0.45 } },
+    sol = { 0.8, 0.65, 1 }, colinas = { 0.2, 0.1, 0.35 }, suelo = { 0.5, 0.35, 0.7 },
+    estrellas = true,
+  },
+  plataformas = {
+    { x = 0, y = 500, w = 950, h = 40 },
+    { x = 360, y = 410, w = 170, h = 18 },
+    { x = 650, y = 320, w = 170, h = 18 },
+    { x = 1170, y = 500, w = 980, h = 40 },
+    { x = 1480, y = 430, w = 45, h = 70, obstaculo = true },
+    { x = 1840, y = 420, w = 45, h = 80, obstaculo = true },
+    { x = 2370, y = 500, w = 1330, h = 40 },
+    { x = 2620, y = 410, w = 180, h = 18 },
+    { x = 2970, y = 440, w = 45, h = 60, obstaculo = true },
+  },
+  peligros = {
+    { x = 1620, y = 500, w = 40, h = 70, mueve = { amp = -70, periodo = 2.8, fase = 0.2 } },
+    { x = 2030, y = 500, w = 40, h = 70, mueve = { amp = -70, periodo = 3, fase = 0.6 } },
+    { x = 3280, y = 500, w = 40, h = 70, mueve = { amp = -70, periodo = 2.6, fase = 0.4 } },
+  },
+  monedas = { { x = 735, y = 280 }, { x = 1060, y = 370 }, { x = 2710, y = 370 } },
+  rayos = { { x = 1300, y = 468 } },
+  meta = { x = 3530, y = 410, w = 36, h = 90 },
+}

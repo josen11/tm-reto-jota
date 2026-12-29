@@ -1,8 +1,7 @@
--- Nivel 4: el abismo. Huecos de 250 px: el salto solo cubre ~207, así que hay que
--- saltar y barrer (X o Shift) en el aire. Pocos pinchos, para que el reto sea el barrido.
+-- Nivel 4: huecos de 250 px para practicar el barrido o el doble salto.
 return {
   nombre = "Nivel 4 · El abismo (barrido)",
-  consejo = "BARRIDO: toca dos veces → (o X / Shift) EN EL AIRE para cruzar los huecos de 250 px",
+  consejo = "Cruza los abismos con doble salto o salta y pulsa X / Shift para barrer en el aire",
   anchoMundo = 3500,
   inicio = { x = 80, y = 100 },
   tema = {

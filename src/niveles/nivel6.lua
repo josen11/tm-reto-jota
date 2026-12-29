@@ -1,0 +1,31 @@
+return {
+  nombre = "Nivel 6 · Bosque luminoso",
+  consejo = "Sube por las ramas con doble salto; el camino del suelo tambien lleva a la meta",
+  consejoHasta = 12,
+  anchoMundo = 3600,
+  inicio = { x = 80, y = 100 },
+  tema = {
+    cielo = { { 0.03, 0.15, 0.12 }, { 0.2, 0.45, 0.32 } },
+    sol = { 0.8, 1, 0.65 }, colinas = { 0.05, 0.3, 0.18 }, suelo = { 0.25, 0.6, 0.3 },
+    estrellas = true,
+  },
+  plataformas = {
+    { x = 0, y = 500, w = 1000, h = 40 },
+    { x = 250, y = 410, w = 180, h = 18 },
+    { x = 530, y = 320, w = 170, h = 18 },
+    { x = 810, y = 230, w = 160, h = 18 },
+    { x = 1190, y = 500, w = 910, h = 40 },
+    { x = 1430, y = 450, w = 45, h = 50, obstaculo = true },
+    { x = 1780, y = 420, w = 45, h = 80, obstaculo = true },
+    { x = 2290, y = 500, w = 1310, h = 40 },
+    { x = 2540, y = 410, w = 160, h = 18 },
+    { x = 2870, y = 320, w = 160, h = 18 },
+  },
+  peligros = {
+    { x = 1610, y = 500, w = 40, h = 70, mueve = { amp = -70, periodo = 3, fase = 0.4 } },
+    { x = 3150, y = 500, w = 40, h = 70, mueve = { amp = -70, periodo = 2.8, fase = 0 } },
+  },
+  monedas = { { x = 610, y = 280 }, { x = 890, y = 190 }, { x = 2950, y = 280 } },
+  rayos = { { x = 1300, y = 468 } },
+  meta = { x = 3430, y = 410, w = 36, h = 90 },
+}

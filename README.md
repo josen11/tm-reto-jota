@@ -30,6 +30,33 @@ qué vía está hablando con el servidor.
 
 ## Antes de empezar (esto no cuenta tiempo)
 
+**Para jugar únicamente**, ejecuta `love .`: no activa ni reanuda el reto,
+no conecta al servidor y no muestra el panel ni la decisión del minuto 30,
+aunque exista `.tm-run`. El modo reto requiere `--run` explícitamente.
+
+### Juego ampliado: diez niveles y uno secreto
+
+- **Mover:** flechas izquierda/derecha o A/D.
+- **Doble salto:** espacio, arriba o W; suelta y pulsa de nuevo en el aire.
+  No hay tercer salto. Al aterrizar se recarga; al caer de un borde queda un
+  salto de rescate.
+- **Barrido:** X/Shift o dos toques de la misma dirección. Un salto interrumpe
+  el barrido para recuperar altura.
+- **Elegir nivel:** 1–9; **0 abre el nivel 10**. R reinicia con tres vidas,
+  M alterna el sonido y Esc sale.
+- Los niveles 4–9 añaden abismos, dunas, bosque, hielo, cristales y estrellas.
+- **Nivel 10:** el Rey de las esporas, un honguito original, patrulla su arena.
+  Véncelo con **tres saltos sobre la cabeza**; tocarlo de lado cuesta una vida
+  salvo que tengas el rayo. Conserva el daño al morir; R restaura al jefe.
+  La estrella de meta solo funciona cuando lo has vencido.
+- **Nivel 11 oculto:** tras vencer al jefe, busca el portal sobre una plataforma
+  elevada del nivel 10, **antes de tocar la estrella de meta**. Entra con
+  **S o flecha abajo**. La ruta normal termina en el 10; el secreto no se abre
+  automáticamente ni tiene tecla de acceso directo.
+- Al completar el nivel 10 o el secreto, R vuelve al nivel 1.
+
+Las instrucciones originales del reto se conservan a continuación como referencia.
+
 1. Instala **LÖVE 11.4 o superior** — <https://love2d.org>. Comprueba que está:
    ```
    love --version
@@ -225,8 +252,9 @@ pantalla. Nunca te deja sin juego por un paréntesis.
 Lo que no se recarga es la infraestructura del reto —el panel, el reloj, el
 goteo—: esa no se toca, y así no se puede romper lo que registra tu trabajo.
 
-Y si cierras la ventana, `love .` retoma la partida: el reloj lo lleva el
-servidor y el identificador está en `.tm-run`.
+Y si cierras la ventana, vuelve a ejecutar `love . --run TU@CORREO --clave TUCLAVE`
+para retomar el reto: el reloj lo lleva el servidor y el identificador está en
+`.tm-run`. `love .` abre solo el juego; no cierra ni modifica la partida del servidor.
 
 ## Cómo está montado
 

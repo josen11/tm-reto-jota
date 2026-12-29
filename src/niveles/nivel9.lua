@@ -1,0 +1,30 @@
+return {
+  nombre = "Nivel 9 · Camino de las estrellas",
+  consejo = "Ultimo entrenamiento: combina saltos y barridos antes de visitar al honguito",
+  consejoHasta = 12,
+  anchoMundo = 3900,
+  inicio = { x = 80, y = 100 },
+  tema = {
+    cielo = { { 0.03, 0.05, 0.2 }, { 0.22, 0.25, 0.5 } },
+    sol = { 1, 0.9, 0.65 }, colinas = { 0.12, 0.16, 0.35 }, suelo = { 0.4, 0.5, 0.8 },
+    estrellas = true, nubes = true,
+  },
+  plataformas = {
+    { x = 0, y = 500, w = 950, h = 40 },
+    { x = 400, y = 440, w = 45, h = 60, obstaculo = true },
+    { x = 1190, y = 500, w = 960, h = 40 },
+    { x = 1450, y = 410, w = 160, h = 18 },
+    { x = 1740, y = 320, w = 160, h = 18 },
+    { x = 2390, y = 500, w = 1510, h = 40 },
+    { x = 2690, y = 420, w = 45, h = 80, obstaculo = true },
+    { x = 3060, y = 440, w = 45, h = 60, obstaculo = true },
+    { x = 3350, y = 410, w = 170, h = 18 },
+  },
+  peligros = {
+    { x = 1990, y = 500, w = 40, h = 70, mueve = { amp = -70, periodo = 2.8, fase = 0.3 } },
+    { x = 2870, y = 500, w = 40, h = 70, mueve = { amp = -70, periodo = 2.6, fase = 0.6 } },
+  },
+  monedas = { { x = 1070, y = 370 }, { x = 1820, y = 280 }, { x = 3435, y = 370 } },
+  rayos = { { x = 1300, y = 468 } },
+  meta = { x = 3730, y = 410, w = 36, h = 90 },
+}

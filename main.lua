@@ -24,7 +24,8 @@ local sonido = require("src.sonido")
 local ENDPOINT = os.getenv("TM_ENDPOINT") or
   "https://script.google.com/macros/s/AKfycbzAnxZy6WchTCI93EArs_-bHfEhOm0XoBSa7HhuLEgi6egs6KLzQ4miCovR7Y2A1GH5Ug/exec"
 
-local mundo, panel, correo, clave = nil, true, nil, nil
+local mundo, panel, correo, clave = nil, false, nil, nil
+local retoActivo = false
 local copiado = 0        -- segundos que queda el aviso en pantalla
 local copiadoQue = ""    -- qué se copió, para decirlo en el aviso
 local fallo = nil        -- el último error de tu código, si lo hubo
@@ -103,6 +104,7 @@ function love.load(args)
     end
     if a == "--clave" and args[i + 1] then clave = args[i + 1] end
     if a == "--run" and args[i + 1] then
+      retoActivo, panel = true, true
       -- Si ya hay partida abierta en este repo, se reanuda. Reiniciar el juego
       -- para ver tus cambios no abre otra ni te devuelve el reloj a cero.
       if not requisitos.reanudar(ENDPOINT) then
@@ -112,34 +114,31 @@ function love.load(args)
       end
     end
   end
-  -- Aunque abras con `love .` a secas: si hay una partida en marcha en esta
-  -- carpeta, se reanuda. Lo contrario sería perder el panel por abrir el juego
-  -- sin acordarse del argumento.
-  if not requisitos.run and not plan.activo then requisitos.reanudar(ENDPOINT) end
-
   mundo = mundoJuego.nuevo(love.graphics.getWidth(), love.graphics.getHeight())
 end
 
 function love.update(dt)
   if not mundo then return end
-  if plan.activo then
+  if retoActivo and plan.activo then
     if plan.listo then sellarYEmpezar() end
     return
   end
   if copiado > 0 then copiado = copiado - dt end
   if recargado > 0 then recargado = recargado - dt end
-  decision.actualizar(requisitos)
+  if retoActivo then
+    decision.actualizar(requisitos)
 
-  -- El reloj y el envío van **antes** que el juego y fuera de su suerte: si lo
-  -- que escribes revienta, la partida tiene que seguir contando y hablando con
-  -- el servidor. Perder la evidencia por un error tuyo sería perder la prueba.
-  -- Ni siquiera esto puede tumbar la partida: si el panel falla, el reloj del
-  -- servidor sigue y la decisión del minuto 30 se puede mandar desde la terminal
-  -- con el skill `tm-reto`.
-  local okRed, errRed = pcall(requisitos.refrescar, dt)
-  if not okRed then falloRed = tostring(errRed) end
+    -- El reloj y el envío van **antes** que el juego y fuera de su suerte: si lo
+    -- que escribes revienta, la partida tiene que seguir contando y hablando con
+    -- el servidor. Perder la evidencia por un error tuyo sería perder la prueba.
+    -- Ni siquiera esto puede tumbar la partida: si el panel falla, el reloj del
+    -- servidor sigue y la decisión del minuto 30 se puede mandar desde la terminal
+    -- con el skill `tm-reto`.
+    local okRed, errRed = pcall(requisitos.refrescar, dt)
+    if not okRed then falloRed = tostring(errRed) end
 
-  if decision.bloquea() then return end
+    if decision.bloquea() then return end
+  end
   -- dt con techo: si arrastras la ventana, el juego no se teletransporta.
   dt = math.min(dt, 1 / 30)
 
@@ -151,6 +150,7 @@ function love.update(dt)
       derecha = love.keyboard.isDown("right", "d"),
       saltar = love.keyboard.isDown("space", "up", "w"),
       barrido = love.keyboard.isDown("x", "lshift", "rshift"),
+      entrar = love.keyboard.isDown("down", "s"),
     })
     sonido.procesar(mundo)
   end)
@@ -159,7 +159,7 @@ end
 
 function love.draw()
   if not mundo then return end
-  if plan.activo then plan.dibujar(); return end
+  if retoActivo and plan.activo then plan.dibujar(); return end
 
   local ok, err = pcall(pintar.mundo, mundo)
   if not ok then fallo = tostring(err) end
@@ -173,7 +173,8 @@ function love.draw()
   end
   if fallo then
     love.graphics.setColor(0.95, 0.55, 0.35)
-    love.graphics.printf("tu juego lanzó un error (el reloj sigue corriendo):\n" .. fallo,
+    love.graphics.printf("tu juego lanzó un error" ..
+      (retoActivo and " (el reloj sigue corriendo)" or "") .. ":\n" .. fallo,
       14, love.graphics.getHeight() - 70, love.graphics.getWidth() - 400)
     love.graphics.setColor(1, 1, 1)
   end
@@ -183,29 +184,34 @@ function love.draw()
     love.graphics.print("recargado", 14, 34)
     love.graphics.setColor(1, 1, 1)
   end
-  if panel then pintar.requisitos(requisitos, copiado > 0 and copiadoQue or nil) end
-  decision.dibujar(requisitos)
+  if retoActivo then
+    if panel then pintar.requisitos(requisitos, copiado > 0 and copiadoQue or nil) end
+    decision.dibujar(requisitos)
+  end
 end
 
 function love.textinput(t)
+  if not retoActivo then return end
   if plan.activo then plan.texto(t) else decision.texto(t) end
 end
 
 function love.keypressed(tecla)
-  if plan.teclado(tecla) then return end
-  if decision.teclado(tecla, requisitos) then return end
-  decision.cerrarAviso(requisitos)
-  if tecla == "tab" then panel = not panel end
+  if retoActivo then
+    if plan.teclado(tecla) then return end
+    if decision.teclado(tecla, requisitos) then return end
+    decision.cerrarAviso(requisitos)
+    if tecla == "tab" then panel = not panel end
+  end
   if tecla == "m" then sonido.silenciar() end
   -- Terminar antes es un resultado, no una rendición: quien ya tiene lo suyo
   -- acabado y probado no gana nada mirando el reloj.
-  if tecla == "e" then decision.terminarYa(requisitos) end
+  if retoActivo and tecla == "e" then decision.terminarYa(requisitos) end
   if tecla == "r" then fallo = nil; pcall(function () mundo:reiniciar() end) end
   -- Los requisitos se trabajan pegándoselos a tu agente de uno en uno, y en un
   -- lienzo no se pueden seleccionar con el ratón. Cada número copia el suyo;
   -- C los copia todos, para cuando quieras el panorama completo.
   local n = tonumber(tecla)
-  -- R-93: las teclas de los niveles que existen (1-3) saltan a ese nivel; las demás siguen copiando.
+  if tecla == "0" then n = 10 end
   local irA = false
   if n then
     local ok, r = pcall(function () return mundo:irANivel(n) end)
@@ -213,14 +219,14 @@ function love.keypressed(tecla)
   end
   if irA then
     fallo = nil
-  elseif n and n >= 1 and n <= 9 then
+  elseif retoActivo and n and n >= 1 and n <= 9 then
     local texto = requisitos.comoTexto(n)
     if texto ~= "" then
       love.system.setClipboardText(texto)
       copiado, copiadoQue = 2.5, (requisitos.lista[n] or {}).id or ""
     end
   end
-  if tecla == "c" then
+  if retoActivo and tecla == "c" then
     local texto = requisitos.comoTexto()
     if texto ~= "" then
       love.system.setClipboardText(texto)
@@ -232,7 +238,7 @@ function love.keypressed(tecla)
 end
 
 function love.wheelmoved(_, dy)
-  if panel then pintar.rueda(dy) end
+  if retoActivo and panel then pintar.rueda(dy) end
 end
 
 function love.resize(w, h)

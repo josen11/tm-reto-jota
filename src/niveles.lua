@@ -7,6 +7,12 @@ return {
   require("src.niveles.nivel1"),
   require("src.niveles.nivel2"),
   require("src.niveles.nivel3"),
-  -- nivel4.lua (El abismo, exige el barrido) queda como prototipo fuera de la lista:
-  -- hoy el juego llega hasta el nivel 3. Ver application-jota/ROADMAP.md.
+  require("src.niveles.nivel4"),
+  require("src.niveles.nivel5"),
+  require("src.niveles.nivel6"),
+  require("src.niveles.nivel7"),
+  require("src.niveles.nivel8"),
+  require("src.niveles.nivel9"),
+  require("src.niveles.nivel10"),
+  require("src.niveles.nivel11"),
 }

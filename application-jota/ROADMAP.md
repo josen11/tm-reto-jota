@@ -1,6 +1,6 @@
 # ROADMAP
 
-Lo que **no entró** en el reto y lo que sigue, ordenado por valor y riesgo. Ninguno de estos puntos está implementado. El detalle de niveles y narrativa está en [Niveles-y-Narrativa.md](./Niveles-y-Narrativa.md); los motivos de cada recorte, en `SUPUESTOS.md`.
+Lo que **no entró** en el reto y las propuestas originales, ordenadas por valor y riesgo. El juego se amplió después del reto; el alcance actual se indica abajo y los controles están en [README.md](../README.md). El detalle de la propuesta original está en [Niveles-y-Narrativa.md](./Niveles-y-Narrativa.md); los motivos de cada recorte del reto, en `SUPUESTOS.md`.
 
 ## Cómo se decide qué va primero
 Un orden fijo, el mismo que se siguió durante el reto:
@@ -9,9 +9,11 @@ Un orden fijo, el mismo que se siguió durante el reto:
 3. Lo que toca el bucle principal o `main.lua` va a una puerta de arquitectura: se decide antes de escribirlo.
 
 ## Alcance de hoy
-**El juego llega hasta el nivel 3** (pradera, atardecer, tormenta), con 3 monedas por nivel (9 en total). El nivel 4 existe como prototipo en `src/niveles/nivel4.lua`, fuera de la lista de `src/niveles.lua`, con una prueba que demuestra que exige el barrido. El barrido ya está habilitado (X o Shift) para ese nivel.
+**Diez niveles normales y el nivel 11 secreto**, con 3 monedas por nivel (33 contando el secreto). El nivel 4 está publicado; los nuevos escenarios son dunas, bosque, hielo con viento, cristales y estrellas. Hay doble salto, un jefe original de tres pisotones en el nivel 10 y un portal elevado al secreto. La ruta normal termina en el 10. `love .` juega sin activar el reto.
 
-## Niveles 4 a 9: qué se haría
+El resto conserva el plan original como referencia histórica, no como estado actual. Las propuestas de inercia, plataformas móviles, gravedad baja y oscuridad no forman parte de esta ampliación.
+
+## Propuesta original para los niveles 4 a 9
 Una idea nueva por nivel, combinada con las anteriores. Todos son un fichero de datos más una línea en `src/niveles.lua`, y se validan con el piloto automático (`tests/piloto.lua`).
 
 | Nivel | Tema | Qué se haría | Mecánica / código nuevo | Prueba |

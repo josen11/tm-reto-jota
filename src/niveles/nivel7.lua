@@ -1,0 +1,30 @@
+return {
+  nombre = "Nivel 7 · Brisa de hielo",
+  consejo = "El viento cambia cada tres segundos. Guarda el segundo salto para corregir en el aire",
+  consejoHasta = 12,
+  anchoMundo = 3500,
+  inicio = { x = 80, y = 100 },
+  viento = { cambio = 3, valores = { 45, -35, 55, -45 } },
+  tema = {
+    cielo = { { 0.3, 0.5, 0.75 }, { 0.85, 0.95, 1 } },
+    sol = { 0.95, 1, 1 }, colinas = { 0.5, 0.7, 0.85 }, suelo = { 0.65, 0.85, 0.95 },
+    nubes = true,
+  },
+  plataformas = {
+    { x = 0, y = 500, w = 900, h = 40 },
+    { x = 450, y = 440, w = 45, h = 60, obstaculo = true },
+    { x = 1050, y = 500, w = 900, h = 40 },
+    { x = 1320, y = 410, w = 160, h = 18 },
+    { x = 1600, y = 320, w = 160, h = 18 },
+    { x = 2100, y = 500, w = 1400, h = 40 },
+    { x = 2420, y = 440, w = 45, h = 60, obstaculo = true },
+    { x = 2800, y = 420, w = 45, h = 80, obstaculo = true },
+  },
+  peligros = {
+    { x = 1800, y = 500, w = 40, h = 60, mueve = { amp = -60, periodo = 3, fase = 0.2 } },
+    { x = 3050, y = 500, w = 40, h = 60, mueve = { amp = -60, periodo = 3.2, fase = 0.6 } },
+  },
+  monedas = { { x = 975, y = 390 }, { x = 1680, y = 280 }, { x = 2025, y = 390 } },
+  rayos = { { x = 1170, y = 468 } },
+  meta = { x = 3330, y = 410, w = 36, h = 90 },
+}

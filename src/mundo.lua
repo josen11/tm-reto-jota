@@ -73,6 +73,18 @@ function mundo:cargarNivel(n)
       { x = p.x, y0 = p.y + dy, y = p.y + dy, w = p.w, h = p.h, mueve = p.mueve }
   end
   self.meta = { x = d.meta.x, y = d.meta.y + dy, w = d.meta.w, h = d.meta.h }
+  self.jefe = nil
+  if d.jefe then
+    local b = d.jefe
+    self.jefe = {
+      x = b.x, y = b.y + dy, w = b.w, h = b.h, vidas = 3, inmune = 0,
+      minX = b.minX, maxX = b.maxX, velocidad = b.velocidad, dir = -1,
+    }
+  end
+  self.portal = d.portal and {
+    x = d.portal.x, y = d.portal.y + dy, w = d.portal.w, h = d.portal.h,
+    destino = d.portal.destino,
+  } or nil
   self.monedas, self.rayos = {}, {}
   for _, c in ipairs(d.monedas or {}) do
     self.monedas[#self.monedas + 1] = { x = c.x - RADIO_ITEM, y = c.y + dy - RADIO_ITEM, w = 2 * RADIO_ITEM, h = 2 * RADIO_ITEM, tomada = false }
@@ -130,6 +142,7 @@ function mundo:recolocar()
   j.barrido, j.espera, j.puedeBarrer = 0, 0, true
   j.poder, j.grande, j.w, j.h = 0, false, ANCHO, ALTO
   j.dirPrev, j.ultimoToque = 0, nil
+  j.saltos, j.saltoPrev = 1, false
   seguir(self)
 end
 
@@ -151,7 +164,11 @@ function mundo:perderVida()
   self:recolocar()
 end
 
---- Un paso de simulación. `entrada` es { izquierda, derecha, saltar, barrido }.
+function mundo:ultimoNivel()
+  return not niveles[self.nivel + 1] or niveles[self.nivel + 1].oculto == true
+end
+
+--- Un paso de simulación. `entrada` es { izquierda, derecha, saltar, barrido, entrar }.
 function mundo:actualizar(dt, entrada)
   local j = self.jugador
   entrada = entrada or {}
@@ -160,7 +177,7 @@ function mundo:actualizar(dt, entrada)
   -- último, o sin vidas, el nivel queda parado hasta pulsar R.
   if self.gano then
     self.tgano = self.tgano + dt
-    if self.tgano >= PAUSA_META and self.nivel < #niveles then self:cargarNivel(self.nivel + 1) end
+    if self.tgano >= PAUSA_META and not self:ultimoNivel() then self:cargarNivel(self.nivel + 1) end
     return self
   end
   if self.perdio then return self end
@@ -169,6 +186,13 @@ function mundo:actualizar(dt, entrada)
   self.viento, self.vientoRestante = self.vientoEn(self.vientoCfg, self.t)
   for _, h in ipairs(self.peligros) do
     h.y = h.y0 + desplazamiento(h.mueve, self.t)
+  end
+  local b = self.jefe
+  if b and b.vidas > 0 then
+    b.inmune = math.max(0, b.inmune - dt)
+    b.x = b.x + b.dir * b.velocidad * dt
+    if b.x <= b.minX then b.x, b.dir = b.minX, 1 end
+    if b.x >= b.maxX then b.x, b.dir = b.maxX, -1 end
   end
 
   -- El rayo: más rápido y más grande mientras dura. Al crecer o encoger se
@@ -195,11 +219,15 @@ function mundo:actualizar(dt, entrada)
   if entrada.izquierda then j.vx = -VELOCIDAD * k; j.mirando = -1 end
   if entrada.derecha then j.vx = VELOCIDAD * k; j.mirando = 1 end
   j.vx = j.vx + self.viento
-  if entrada.saltar and j.enSuelo then
+  if j.enSuelo then j.saltos = 0 end
+  if entrada.saltar and not j.saltoPrev and j.saltos < 2 then
     j.vy = -IMPULSO
     j.enSuelo = false
+    j.saltos = j.saltos + 1
+    j.barrido = 0
     self:emitir("salto")
   end
+  j.saltoPrev = entrada.saltar == true
 
   -- Barrido: un impulso horizontal corto hacia donde mira, sin gravedad mientras
   -- dura. Se lanza con X o Shift, o tocando dos veces seguidas la misma dirección.
@@ -235,6 +263,7 @@ function mundo:actualizar(dt, entrada)
     end
   end
 
+  local piesAntes = j.y + j.h
   j.y = j.y + j.vy * dt
   j.enSuelo = false
   for _, p in ipairs(self.plataformas) do
@@ -243,12 +272,15 @@ function mundo:actualizar(dt, entrada)
         j.y = p.y - j.h
         j.vy = 0
         j.enSuelo = true
+        j.saltos = 0
       elseif j.vy < 0 then
         j.y = p.y + p.h
         j.vy = 0
       end
     end
   end
+
+  if not j.enSuelo and j.saltos == 0 then j.saltos = 1 end
 
   -- No se sale del mundo por los lados.
   if j.x < 0 then j.x = 0 end
@@ -260,6 +292,22 @@ function mundo:actualizar(dt, entrada)
   if self.peligrosActivos and j.poder <= 0 then
     for _, h in ipairs(self.peligros) do
       if golpea(j, h) then self:perderVida(); return self end
+    end
+  end
+  if b and b.vidas > 0 and solapan(j, b) then
+    if j.vy > 0 and piesAntes <= b.y + 8 then
+      if b.inmune <= 0 then
+        b.vidas, b.inmune = b.vidas - 1, 0.8
+        self:emitir("golpeJefe")
+        if b.vidas == 0 then
+          self.secretoDesbloqueado = true
+          self:emitir("jefeVencido")
+        end
+      end
+      j.y, j.vy, j.barrido, j.saltos = b.y - j.h, -IMPULSO, 0, 1
+    elseif self.peligrosActivos and j.poder <= 0 then
+      self:perderVida()
+      return self
     end
   end
 
@@ -278,7 +326,13 @@ function mundo:actualizar(dt, entrada)
     end
   end
 
-  if solapan(j, self.meta) then self.gano = true; self:emitir("meta") end
+  local metaAbierta = not b or b.vidas == 0
+  if self.portal and metaAbierta and self.secretoDesbloqueado and entrada.entrar
+      and solapan(j, self.portal) then
+    self:cargarNivel(self.portal.destino)
+    return self
+  end
+  if metaAbierta and solapan(j, self.meta) then self.gano = true; self:emitir("meta") end
   seguir(self)
 
   return self
@@ -286,7 +340,7 @@ end
 
 --- Salta directamente al nivel `n` (con sus tres vidas). Devuelve false si no existe.
 function mundo:irANivel(n)
-  if not niveles[n] then return false end
+  if not niveles[n] or (niveles[n].oculto and not self.secretoDesbloqueado) then return false end
   self:cargarNivel(n)
   return true
 end
@@ -295,7 +349,7 @@ end
 --- tras el último vuelve al primero).
 function mundo:reiniciar()
   local n = self.nivel
-  if self.gano then n = n % #niveles + 1 end
+  if self.gano then n = self:ultimoNivel() and 1 or n + 1 end
   self:cargarNivel(n)
 end
 

@@ -21,7 +21,7 @@ return function (t)
     esperar(m.jugador.y + m.jugador.h <= m.alto - 40 + 0.5, "no atraviesa el suelo")
   end)
 
-  t("solo salta si está apoyado", function (esperar)
+  t("mantener salto pulsado no repite el impulso en el aire", function (esperar)
     local m = mundo.nuevo()
     for _ = 1, 200 do m:actualizar(1 / 60, {}) end
     m:actualizar(1 / 60, { saltar = true })
@@ -56,7 +56,7 @@ return function (t)
     for _ = 1, 200 do m:actualizar(1 / 60, {}) end
     local llego = false
     for _ = 1, 600 do
-      m:actualizar(1 / 60, { derecha = true, saltar = true })
+      m:actualizar(1 / 60, { derecha = true, saltar = m.jugador.enSuelo })
       if sobre(m, p1) then llego = true; break end
     end
     esperar(llego, "saltando hacia la derecha tendría que acabar encima")
@@ -121,5 +121,43 @@ return function (t)
     m.jugador.x = m.anchoMundo - 10
     for _ = 1, 60 do m:actualizar(1 / 60, { derecha = true }) end
     esperar(m.jugador.x + m.jugador.w <= m.anchoMundo, "se queda dentro del mundo")
+  end)
+
+  t("doble salto: segunda pulsacion en el aire, nunca una tercera", function (esperar)
+    local m = mundo.nuevo()
+    for _ = 1, 200 do m:actualizar(1 / 60, {}) end
+    m:actualizar(1 / 60, { saltar = true })
+    for _ = 1, 12 do m:actualizar(1 / 60, {}) end
+    local vy = m.jugador.vy
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.vy < vy and m.jugador.saltos == 2, "la segunda pulsacion renueva el impulso")
+    m:actualizar(1 / 60, {})
+    vy = m.jugador.vy
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.vy > vy and m.jugador.saltos == 2, "no existe tercer salto")
+    for _ = 1, 150 do m:actualizar(1 / 60, {}) end
+    esperar(m.jugador.enSuelo and m.jugador.saltos == 0, "aterrizar recarga los saltos")
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.vy < 0 and m.jugador.saltos == 1, "puede volver a saltar")
+  end)
+
+  t("caer de un borde permite un salto de rescate y morir lo recarga", function (esperar)
+    local m = mundo.nuevo()
+    for _ = 1, 200 do m:actualizar(1 / 60, {}) end
+    m.jugador.x, m.jugador.y = 1050, 500 - m.jugador.h
+    m:actualizar(1 / 60, {})
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.vy < 0 and m.jugador.saltos == 2, "queda un impulso al caer")
+    m:perderVida()
+    esperar(m.jugador.saltos == 1, "reaparece con el salto de rescate")
+  end)
+
+  t("el doble salto interrumpe el barrido para no perder su impulso", function (esperar)
+    local m = mundo.nuevo()
+    for _ = 1, 200 do m:actualizar(1 / 60, {}) end
+    m:actualizar(1 / 60, { saltar = true })
+    m:actualizar(1 / 60, { barrido = true })
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.barrido == 0 and m.jugador.vy < 0, "el salto corta el barrido")
   end)
 end

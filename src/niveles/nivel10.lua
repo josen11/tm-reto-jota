@@ -1,0 +1,25 @@
+return {
+  nombre = "Nivel 10 · El rey de las esporas",
+  consejo = "Salta sobre la cabeza del honguito TRES veces. Despues busca un portal en lo alto",
+  anchoMundo = 3400,
+  inicio = { x = 80, y = 100 },
+  tema = {
+    cielo = { { 0.25, 0.04, 0.1 }, { 0.6, 0.18, 0.22 } },
+    sol = { 1, 0.6, 0.35 }, colinas = { 0.3, 0.12, 0.15 }, suelo = { 0.5, 0.3, 0.25 },
+    estrellas = true,
+  },
+  plataformas = {
+    { x = 0, y = 500, w = 1000, h = 40 },
+    { x = 350, y = 410, w = 160, h = 18 },
+    { x = 680, y = 440, w = 45, h = 60, obstaculo = true },
+    { x = 1180, y = 500, w = 2220, h = 40 },
+    { x = 1450, y = 440, w = 45, h = 60, obstaculo = true },
+    { x = 2790, y = 390, w = 160, h = 18 },
+  },
+  peligros = {},
+  monedas = { { x = 430, y = 370 }, { x = 1090, y = 380 }, { x = 2870, y = 280 } },
+  rayos = { { x = 1300, y = 468 } },
+  jefe = { x = 2250, y = 422, w = 96, h = 78, minX = 1950, maxX = 2450, velocidad = 75 },
+  portal = { x = 2835, y = 310, w = 70, h = 80, destino = 11 },
+  meta = { x = 3200, y = 410, w = 36, h = 90 },
+}

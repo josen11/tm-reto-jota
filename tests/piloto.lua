@@ -5,6 +5,10 @@
 ]]
 return function (m, sinBarrido)
   local j = m.jugador
+  if m.jefe and m.jefe.vidas > 0 and j.x + j.w > m.jefe.minX - 80 then
+    local dx = m.jefe.x + m.jefe.w / 2 - (j.x + j.w / 2)
+    return { derecha = dx > 6, izquierda = dx < -6, saltar = j.enSuelo }
+  end
   local function sueloEn(x)
     for _, p in ipairs(m.plataformas) do
       if not p.obstaculo and x >= p.x and x <= p.x + p.w and p.y >= m.alto - 40 then return true end

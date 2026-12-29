@@ -11,8 +11,8 @@ return function (t)
     for _ = 1, n do m:actualizar(1 / 60, entrada or {}) end
   end
 
-  t("hay al menos tres niveles distintos cargados desde datos", function (esperar)
-    esperar(#niveles >= 3, "hay " .. #niveles .. " niveles")
+  t("hay diez niveles y uno secreto distintos cargados desde datos", function (esperar)
+    esperar(#niveles == 11, "hay " .. #niveles .. " niveles")
     local nombres = {}
     for i, d in ipairs(niveles) do
       esperar(not nombres[d.nombre], "el nivel " .. i .. " repite nombre")
@@ -25,6 +25,7 @@ return function (t)
     esperar(#niveles[1].peligros == 0 and #niveles[2].peligros > 0 and #niveles[3].peligros > 0,
       "el 1 no tiene pinchos y el 2 y el 3 sí")
     esperar(niveles[3].viento ~= nil and niveles[1].viento == nil, "solo el nivel 3 tiene viento")
+    esperar(niveles[11] and niveles[11].oculto and not niveles[10].oculto, "el 11 es secreto")
   end)
 
   t("cada nivel se puede completar (sin pinchos, con su viento)", function (esperar)
@@ -83,10 +84,10 @@ return function (t)
     m.gano = true
     m:reiniciar()
     esperar(m.nivel == 3, "R también salta al siguiente")
-    m:irANivel(#niveles)
+    m:irANivel(10)
     m.gano = true
     paso(m, 180)
-    esperar(m.nivel == #niveles and m.gano, "tras el último nivel no pasa a ninguno")
+    esperar(m.nivel == 10 and m.gano, "el nivel 10 no lleva automaticamente al secreto")
     m:reiniciar()
     esperar(m.nivel == 1, "R tras el último vuelve al 1")
   end)
@@ -216,12 +217,9 @@ return function (t)
     esperar(barridos == 2, "un barrido en suelo y otro en el aire, no más: " .. barridos)
   end)
 
-  t("el nivel 4 (prototipo fuera de la lista) no se pasa sin barrido pero sí con él", function (esperar)
-    local nivel4 = require("src.niveles.nivel4")
-    niveles[#niveles + 1] = nivel4
-    local n = #niveles
+  t("el nivel 4 se puede cruzar usando el barrido", function (esperar)
     local function correr(sin)
-      local m = mundo.nuevo(960, 540, n)
+      local m = mundo.nuevo(960, 540, 4)
       m.peligrosActivos = false
       for _ = 1, 7200 do
         m:actualizar(1 / 60, piloto(m, sin))
@@ -229,10 +227,7 @@ return function (t)
       end
       return false
     end
-    local conB, sinB = correr(false), correr(true)
-    niveles[n] = nil
-    esperar(conB, "con barrido se completa")
-    esperar(not sinB, "sin barrido los huecos de 250 px son imposibles")
+    esperar(correr(false), "con barrido se completa")
   end)
 
   t("con el rayo los pinchos no hacen daño; sin él sí", function (esperar)
@@ -288,12 +283,99 @@ return function (t)
   t("las teclas de nivel saltan al nivel pedido y rechazan los que no existen", function (esperar)
     local m = mundo.nuevo()
     m:perderVida()
-    for n = 1, #niveles do
+    for n = 1, 10 do
       esperar(m:irANivel(n) and m.nivel == n and m.vidas == 3, "salta al nivel " .. n .. " con tres vidas")
     end
     local antes = m.nivel
     esperar(not m:irANivel(#niveles + 1) and not m:irANivel(0) and m.nivel == antes,
       "un nivel que no existe no cambia nada")
+    esperar(not m:irANivel(11) and m.nivel == antes, "el secreto bloqueado no admite salto directo")
+  end)
+
+  local function pisarJefe(m)
+    local b, j = m.jefe, m.jugador
+    j.x, j.y, j.vy = b.x + 20, b.y - j.h - 2, 240
+    j.barrido = 0
+    m:actualizar(1 / 60, {})
+  end
+
+  t("el honguito patrulla y tres pisotones desbloquean la meta y el secreto", function (esperar)
+    local m = mundo.nuevo(960, 540, 10)
+    esperar(m.jefe ~= nil, "el nivel 10 tiene jefe")
+    local x = m.jefe.x
+    paso(m, 30)
+    esperar(m.jefe.x ~= x and m.jefe.x >= m.jefe.minX and m.jefe.x <= m.jefe.maxX,
+      "el jefe patrulla dentro de su arena")
+    m.jugador.x, m.jugador.y = m.meta.x, m.meta.y
+    paso(m, 1)
+    esperar(not m.gano, "la meta no funciona antes de vencer al jefe")
+    for golpe = 1, 3 do
+      m.jefe.inmune = 0
+      pisarJefe(m)
+      esperar(m.jefe.vidas == 3 - golpe and m.jugador.vy < 0, "pisoton " .. golpe .. " con rebote")
+    end
+    esperar(m.secretoDesbloqueado and m.vidas == 3, "tres golpes desbloquean sin perder vidas")
+    m.jugador.x, m.jugador.y = m.meta.x, m.meta.y
+    paso(m, 1)
+    esperar(m.gano, "la meta se habilita al vencer al jefe")
+    m:reiniciar()
+    m:irANivel(10)
+    esperar(m.jefe.vidas == 3, "repetir el nivel restaura al jefe")
+  end)
+
+  t("el jefe hiere de lado y no pierde dos vidas durante su inmunidad", function (esperar)
+    local m = mundo.nuevo(960, 540, 10)
+    m.jugador.x, m.jugador.y = m.jefe.x + 20, m.jefe.y + 10
+    paso(m, 1)
+    esperar(m.vidas == 2 and m.jefe.vidas == 3, "tocar el costado hiere al jugador")
+    pisarJefe(m)
+    pisarJefe(m)
+    esperar(m.jefe.vidas == 2, "la inmunidad evita descontar dos golpes seguidos")
+  end)
+
+  t("el nivel 10 se completa con el jefe y el dano activos", function (esperar)
+    local m = mundo.nuevo(960, 540, 10)
+    for _ = 1, 7200 do
+      m:actualizar(1 / 60, piloto(m))
+      if m.gano or m.perdio then break end
+    end
+    esperar(m.gano and m.jefe.vidas == 0, "el piloto vence al jefe y alcanza la meta sin agotar las vidas")
+  end)
+
+  t("el portal secreto solo lleva al 11 tras vencer al jefe e interactuar", function (esperar)
+    local m = mundo.nuevo(960, 540, 10)
+    local p = m.portal
+    m.jugador.x, m.jugador.y = p.x, p.y
+    m:actualizar(1 / 60, { entrar = true })
+    esperar(m.nivel == 10, "el portal permanece cerrado mientras vive el jefe")
+    for _ = 1, 3 do m.jefe.inmune = 0; pisarJefe(m) end
+    m.jugador.x, m.jugador.y, m.jugador.vy = p.x, p.y, 0
+    paso(m, 1)
+    esperar(m.nivel == 10, "pasar junto al portal no entra automaticamente")
+    m:actualizar(1 / 60, { entrar = true })
+    esperar(m.nivel == 11 and not m.gano, "interactuar carga el nivel secreto")
+    m.gano = true
+    paso(m, 180)
+    esperar(m.nivel == 11 and m.gano, "completar el secreto termina la partida")
+    m:reiniciar()
+    esperar(m.nivel == 1, "R vuelve al principio tras completar el secreto")
+  end)
+
+  t("el portal elevado es alcanzable caminando y usando el doble salto", function (esperar)
+    local m = mundo.nuevo(960, 540, 10)
+    for _ = 1, 3 do m.jefe.inmune = 0; pisarJefe(m) end
+    local j, p = m.jugador, m.portal
+    j.x, j.y, j.vy = 2700, 500 - j.h, 0
+    paso(m, 1)
+    for i = 1, 180 do
+      m:actualizar(1 / 60, {
+        derecha = j.x < p.x + 10,
+        saltar = i == 1 or i == 14,
+        entrar = true,
+      })
+      if m.nivel == 11 then break end
+    end
+    esperar(m.nivel == 11, "el jugador llega al portal con dos pulsaciones, sin teletransportarse a el")
   end)
 
   t("el personaje mira hacia donde anda y mantiene la última dirección", function (esperar)
@@ -319,8 +401,12 @@ return function (t)
     local pintar = require("src.pintar")
     for n = 1, #niveles do
       local m = mundo.nuevo(960, 540, n)
-      for _, estado in ipairs({ "jugando", "gano", "perdio" }) do
+      local estados = { "jugando", "gano", "perdio" }
+      if n == 10 then estados[#estados + 1] = "jefeHerido"; estados[#estados + 1] = "jefeVencido" end
+      for _, estado in ipairs(estados) do
         m.gano, m.perdio = estado == "gano", estado == "perdio"
+        if estado == "jefeHerido" then m.jefe.vidas, m.jefe.inmune = 2, 0.5 end
+        if estado == "jefeVencido" then m.jefe.vidas, m.secretoDesbloqueado = 0, true end
         love.graphics.setCanvas(lienzo)
         local bien, err = pcall(pintar.mundo, m)
         love.graphics.setCanvas()

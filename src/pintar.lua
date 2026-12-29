@@ -9,6 +9,42 @@ local TEMA_BASE = {
 
 local function color(c, a) love.graphics.setColor(c[1], c[2], c[3], a or 1) end
 
+local function jefe(m)
+  local b = m.jefe
+  if not b or b.vidas == 0 then return end
+  local cx = b.x + b.w / 2
+  local a = b.inmune > 0 and math.floor(m.t * 12) % 2 == 0 and 0.4 or 1
+  love.graphics.setColor(0.95, 0.8, 0.55, a)
+  love.graphics.rectangle("fill", b.x + 20, b.y + 25, b.w - 40, b.h - 25, 12)
+  love.graphics.setColor(0.6, 0.12, 0.3, a)
+  love.graphics.ellipse("fill", cx, b.y + 24, b.w / 2, 26)
+  love.graphics.setColor(1, 0.7, 0.35, a)
+  for _, dx in ipairs({ -28, 0, 28 }) do love.graphics.circle("fill", cx + dx, b.y + 18, 7) end
+  love.graphics.setColor(0.15, 0.05, 0.1, a)
+  for _, dx in ipairs({ -12, 12 }) do
+    love.graphics.rectangle("fill", cx + dx - 4, b.y + 48, 8, 10, 2)
+    love.graphics.setLineWidth(3)
+    love.graphics.line(cx + dx - 6, b.y + 41 - dx / 4, cx + dx + 6, b.y + 41 + dx / 4)
+  end
+  love.graphics.setLineWidth(1)
+  love.graphics.setColor(1, 0.85, 0.2, a)
+  love.graphics.polygon("fill", cx - 18, b.y, cx, b.y - 16, cx + 18, b.y)
+end
+
+local function portal(m)
+  local p = m.portal
+  if not p or not m.secretoDesbloqueado or (m.jefe and m.jefe.vidas > 0) then return end
+  local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+  love.graphics.setColor(0.5, 0.2, 0.9, 0.8)
+  love.graphics.ellipse("fill", cx, cy, p.w / 2, p.h / 2)
+  love.graphics.setColor(0.5, 1, 1)
+  love.graphics.setLineWidth(4)
+  love.graphics.ellipse("line", cx, cy, p.w / 2, p.h / 2)
+  love.graphics.setLineWidth(1)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.printf("S / ↓", p.x - 15, p.y - 24, p.w + 30, "center")
+end
+
 --- El fondo: cielo en degradado, sol o luna, estrellas, nubes y colinas que se
 --- desplazan más despacio que el mundo (parallax). Todo dibujado, sin imágenes.
 local function fondo(m)
@@ -74,11 +110,12 @@ local function meta(m)
   local cx = m.meta.x + m.meta.w / 2
   local cy = m.meta.y + m.meta.h / 2 + math.sin(t * 3) * 5
   local R = 30 + math.sin(t * 5) * 2
-  love.graphics.setColor(1, 0.9, 0.3, 0.25)
+  local abierta = not m.jefe or m.jefe.vidas == 0
+  love.graphics.setColor(1, 0.9, 0.3, abierta and 0.25 or 0.05)
   love.graphics.circle("fill", cx, cy, R + 14)
-  love.graphics.setColor(1, 0.8, 0.15)
+  if abierta then love.graphics.setColor(1, 0.8, 0.15) else love.graphics.setColor(0.4, 0.4, 0.45) end
   estrella(cx, cy, R, R * 0.45)
-  love.graphics.setColor(1, 0.95, 0.6)
+  if abierta then love.graphics.setColor(1, 0.95, 0.6) else love.graphics.setColor(0.55, 0.55, 0.6) end
   estrella(cx, cy, R * 0.55, R * 0.25)
 end
 
@@ -261,9 +298,20 @@ local function hud(m)
   end
   medidorViento(m)
 
+  if m.jefe then
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.rectangle("fill", m.ancho - 275, 8, 260, 50, 8)
+    love.graphics.setColor(1, 0.85, 0.4)
+    love.graphics.print(m.jefe.vidas > 0 and "Rey de las esporas · pisa su cabeza" or "¡Jefe vencido! Busca el portal",
+      m.ancho - 265, 15)
+    for i = 1, 3 do corazon(m.ancho - 250 + (i - 1) * 28, 36, i <= m.jefe.vidas) end
+  end
+
   love.graphics.setColor(1, 1, 1, 0.65)
-  love.graphics.print("flechas/A-D mover · espacio salta · barrido: doble toque → o X/Shift · M sonido · R reinicia · E entrega",
-    14, H - 22)
+  love.graphics.print("A-D / ← → mover · espacio: suelta y pulsa otra vez para doble salto · X/Shift barrido",
+    14, H - 34)
+  love.graphics.print("1-9 nivel · 0 nivel 10 · S/↓ entrar al portal · M sonido · R reinicia · Esc salir",
+    14, H - 18)
 
   if m.consejo and (not m.consejoHasta or (m.t or 0) < m.consejoHasta) and not (m.gano or m.perdio) then
     love.graphics.setColor(0, 0, 0, 0.7)
@@ -273,14 +321,14 @@ local function hud(m)
   end
 
   if m.gano or m.perdio then
-    local ultimo = m.gano and m.nivel and m.nivel >= #require("src.niveles")
+    local ultimo = m.gano and m:ultimoNivel()
     love.graphics.setColor(0, 0, 0, 0.55)
     love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), H)
     love.graphics.setColor(0.05, 0.05, 0.1, 0.9)
     love.graphics.rectangle("fill", 70, H / 2 - 70, 460, 140, 12)
     love.graphics.setColor(m.gano and 1 or 0.95, m.gano and 0.85 or 0.4, m.gano and 0.25 or 0.4)
     love.graphics.setFont(fuente(30))
-    love.graphics.printf(m.gano and (ultimo and "¡Los completaste todos!" or "¡Meta alcanzada!") or "Sin vidas",
+    love.graphics.printf(m.gano and (ultimo and (m.nivel == 11 and "¡Secreto completado!" or "¡Diez niveles completos!") or "¡Meta alcanzada!") or "Sin vidas",
       70, H / 2 - 52, 460, "center")
     love.graphics.setFont(fuente(15))
     love.graphics.setColor(1, 1, 1)
@@ -323,6 +371,8 @@ function pintar.mundo(m)
   end
 
   if m.meta then meta(m) end
+  portal(m)
+  jefe(m)
   local ahora = love.timer.getTime()
   for _, c in ipairs(m.monedas or {}) do if not c.tomada then moneda(c, ahora) end end
   for _, c in ipairs(m.rayos or {}) do if not c.tomada then rayo(c, ahora) end end
@@ -380,7 +430,7 @@ function pintar.requisitos(R, copiado)
       x + 14, y + 52, w - 28)
     -- La ayuda puede ocupar una línea o dos según el ancho de la ventana, así
     -- que se mide: con una altura fija, el primer requisito se montaba encima.
-    local ayuda = "1-" .. #require("src.niveles") .. " nivel · resto de 1-9 copia · C todos · rueda baja · los tienes en REQUISITOS-RECIBIDOS.md"
+    local ayuda = "1-9 nivel · 0 nivel 10 · C copia todos · rueda baja · los tienes en REQUISITOS-RECIBIDOS.md"
     local fuente = love.graphics.getFont()
     local _, lineasAyuda = fuente:getWrap(ayuda, w - 28)
     love.graphics.setColor(0.45, 0.55, 0.7)
